@@ -12,18 +12,64 @@ const PORT=+(arg('--port',process.env.PORT||8787));
 const cfg=()=>{try{return JSON.parse(fs.readFileSync(CFG,'utf8'))}catch{return{}}};
 const CODE=()=>String(arg('--code',process.env.HUB_CODE||cfg().code||'solera'));
 const PEERS=()=>String(arg('--peers',process.env.HUB_PEERS||[].concat(cfg().peers||[]).join(','))).split(',').map(s=>s.trim()).filter(Boolean);
+const LOCAL=path.join(DATA,'local.json'),LEDGER=path.join(DATA,'ledger.json');
+const readJ=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return d}};
+const writeJ=(f,o)=>{try{fs.mkdirSync(DATA,{recursive:true});fs.writeFileSync(f,JSON.stringify(o))}catch(e){console.log('No se pudo guardar',f,e.message)}};
+let local=readJ(LOCAL,{});
+if(!local.bizum)local.bizum={};
+const PIN=()=>String(arg('--admin-pin',process.env.HUB_PIN||cfg().adminpin||local.pin||''));
+if(!PIN()){local.pin=crypto.randomBytes(3).toString('hex');writeJ(LOCAL,local)}
+const norm=s=>String(s||'').trim().toLowerCase();
+const bizumOn=name=>{const n=norm(name),o=Object.keys(local.bizum).find(k=>norm(k)===n);if(o)return !!local.bizum[o];return(cfg().bizum||[]).some(x=>norm(x)===n)};
+/* libro de pedidos: se rellena con los mensajes que pasan por el servidor */
+let ledger=readJ(LEDGER,{}),lsave=0;
+const saveLedger=()=>{clearTimeout(lsave);lsave=setTimeout(()=>writeJ(LEDGER,ledger),1500)};
+function track(raw,src){
+  let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;
+  const get=id=>ledger[id];
+  if(src==='barra'&&m.t==='order'&&m.o&&m.o.id){
+    const x=m.o,o=ledger[x.id]||{id:x.id,void:false,num:null,paidAt:0};
+    Object.assign(o,{w:x.w||m.w||'',items:x.items||[],total:+x.total||0,don:+x.d||0,tb:x.tb||'',ts:x.ts||Date.now(),pay:x.pay||'',gv:+x.gv||0,dev:m.dev||o.dev||''});
+    if(x.p&&!o.paid){o.paid=true;o.paidAt=o.paidAt||Date.now()}else if(!x.p&&x.pay==='efectivo'&&o.paid===undefined)o.paid=false;
+    if(o.paid===undefined)o.paid=!!x.p;
+    ledger[x.id]=o;saveLedger();
+  }else if(src==='cocina'){
+    const tup=m.t==='pong'?(m.st||[]).map(a=>({id:a[0],num:a[1],st:a[2]})):(m.id?[{id:m.id,num:m.num,st:m.st}]:[]);
+    tup.forEach(a=>{const o=get(a.id);if(!o)return;if(a.num!=null)o.num=a.num;if(a.st==='void')o.void=true;ledger[a.id]=o});if(tup.length)saveLedger();
+  }else if(src==='caja'&&m.t==='cash'&&m.id){const o=get(m.id);if(o){o.paid=!!m.paid;o.paidAt=m.paid?(m.pt||Date.now()):0;o.by=m.paid?(m.by||''):'';saveLedger()}}
+  else if(m.t==='cvoid'&&m.id){const o=get(m.id);if(o){o.void=true;saveLedger()}}
+}
 const same=(a,b)=>{const x=Buffer.from(String(a)),y=Buffer.from(String(b));return x.length===y.length&&crypto.timingSafeEqual(x,y)};
 const MIME={'.html':'text/html; charset=utf-8','.json':'application/json','.js':'text/javascript','.png':'image/png'};
 const ips=()=>Object.values(os.networkInterfaces()).flat().filter(i=>i&&i.family==='IPv4'&&!i.internal).map(i=>i.address);
 const log=(...a)=>console.log(new Date().toLocaleTimeString('es-ES'),...a);
 
-const send=(res,code,body,type='application/json')=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','Access-Control-Allow-Origin':'*'});res.end(body)};
+const send=(res,code,body,type='application/json')=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'x-pin,content-type'});res.end(body)};
 const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://x'),p=u.pathname;
-  if(p==='/api/join'){return same(u.searchParams.get('code')||'',CODE())?send(res,200,JSON.stringify({ok:true,event:cfg().event||'',bizum:(cfg().bizum||[]).some(n=>String(n).trim().toLowerCase()===String(u.searchParams.get('name')||'').trim().toLowerCase())})):send(res,401,'{"error":"código incorrecto"}')}
+  if(p==='/api/join'){return same(u.searchParams.get('code')||'',CODE())?send(res,200,JSON.stringify({ok:true,event:cfg().event||'',bizum:bizumOn(u.searchParams.get('name'))})):send(res,401,'{"error":"código incorrecto"}')}
   if(p==='/api/config'){const c=cfg();return send(res,200,JSON.stringify({menu:c.menu||null,goal:c.goal||0,event:c.event||''}))}
   if(p==='/api/info')return send(res,200,JSON.stringify({ips:ips(),port:PORT,clients:[...clients].filter(c=>c.role!=='hub').map(c=>({role:c.role,dev:c.dev})),peers:PEERS(),self:ips().map(i=>i+':'+PORT)}));
   if(p==='/api/ping')return send(res,200,'{"ok":true}');
+  if(p==='/admin'||p==='/admin/'||p==='/admin.html'){return fs.readFile(path.join(__dirname,'admin-local.html'),(e,b)=>e?send(res,404,'no'):send(res,200,b,'text/html; charset=utf-8'))}
+  if(p.startsWith('/api/admin/')){
+    if(!same(req.headers['x-pin']||u.searchParams.get('pin')||'',PIN()))return send(res,401,'{"error":"PIN incorrecto"}');
+    if(p==='/api/admin/state'){
+      const cl={barra:0,cocina:0,caja:0};clients.forEach(c=>{if(cl[c.role]!=null)cl[c.role]++});
+      const names=new Map();const add=n=>{if(n&&!names.has(norm(n)))names.set(norm(n),n)};
+      Object.values(ledger).forEach(o=>add(o.w));(cfg().bizum||[]).forEach(add);Object.keys(local.bizum).forEach(add);
+      return send(res,200,JSON.stringify({event:cfg().event||'',code:CODE(),goal:cfg().goal||0,clients:cl,peers:PEERS(),self:ips().map(i=>i+':'+PORT),
+        orders:Object.values(ledger),bizum:[...names.values()].sort((a,b)=>a.localeCompare(b)).map(n=>({name:n,on:bizumOn(n)}))}));
+    }
+    if(req.method==='POST'){
+      let body='';req.on('data',d=>{body+=d;if(body.length>1e5)req.destroy()});
+      return req.on('end',()=>{let j={};try{j=JSON.parse(body||'{}')}catch{}
+        if(p==='/api/admin/bizum'&&j.name){const o=Object.keys(local.bizum).find(k=>norm(k)===norm(j.name))||String(j.name).trim();local.bizum[o]=!!j.on;writeJ(LOCAL,local);log('Bizum',o,j.on?'activado':'desactivado');return send(res,200,'{"ok":true}')}
+        if(p==='/api/admin/reset'&&j.confirm===true){ledger={};writeJ(LEDGER,ledger);log('Datos de la noche borrados');return send(res,200,'{"ok":true}')}
+        send(res,400,'{"error":"petición no válida"}')});
+    }
+    return send(res,404,'no');
+  }
   const m=p.match(/^\/(index\.html|manifest\.json|sw\.js|[\w-]+\.png)?$/);
   if(!m)return send(res,404,'no');
   const f=m[1]||'index.html',file=path.join(ROOT,f);
@@ -52,7 +98,7 @@ function fromPeer(w,p){
   let o;try{o=JSON.parse(w)}catch{return}
   if(!o||!o.h||seen.has(o.h))return;mark(o.h);
   let src='barra';try{src=JSON.parse(o.m).src||'barra'}catch{}
-  noteRecent(o.m,src);deliverLocal(o.m,src,null);
+  noteRecent(o.m,src);track(o.m,src);deliverLocal(o.m,src,null);
   peers.forEach(q=>{if(q!==p)q.send(w)});
 }
 function link(addr){
@@ -81,7 +127,7 @@ server.on('upgrade',(req,socket)=>{
   const pobj={send:s=>wsSend(c,s)};if(role==='hub')peers.add(pobj);
   const relay=raw=>{
     if(role==='hub'){fromPeer(raw,pobj);return}
-    noteRecent(raw,role);deliverLocal(raw,role,c);toPeers(raw);
+    noteRecent(raw,role);track(raw,role);deliverLocal(raw,role,c);toPeers(raw);
   };
   const onData=d=>{
     c.buf=Buffer.concat([c.buf,d]);
@@ -112,6 +158,7 @@ server.listen(PORT,'0.0.0.0',()=>{
   console.log('\n  SOLERA TPV · servidor local\n');
   console.log('  Código del evento:',CODE());
   console.log('  Móviles (camareros) →',ips().map(i=>`http://${i}:${PORT}`).join('   ')||'(sin red Wi-Fi todavía)');
-  console.log('  Esta tablet (cocina) → http://localhost:'+PORT+'\n');
+  console.log('  Esta tablet (cocina) → http://localhost:'+PORT);
+  console.log('  Panel de administrador → http://localhost:'+PORT+'/admin   (PIN: '+PIN()+')\n');
   PEERS().forEach(a=>{console.log('  Enlazando con el servidor',a);link(a)});
 });

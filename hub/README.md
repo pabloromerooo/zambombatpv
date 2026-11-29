@@ -50,3 +50,14 @@ Puedes tener dos (o más) ordenadores con el servidor encendido. Se reenvían lo
 - En este modo no hay cuentas de la nube: se entra con nombre + código del evento. La carta sale de `data/config.json` (la que bajó `pull.js`).
 - La copia de seguridad en la nube y las ventas en `/admin` solo cubren los móviles que usen la versión normal (https://solera.voldenstudio.com). Los pedidos del modo servidor se guardan en cada móvil y en la tablet; el cierre de caja sigue funcionando igual.
 - Si cambia la IP de la tablet, el enlace cambia: usa de nuevo *Enlace para los móviles*.
+
+## Panel de administrador local (funciona sin internet)
+
+Al arrancar el servidor sale una línea `Panel de administrador → http://localhost:8787/admin (PIN: …)`.
+Ábrelo en el Mac (o en cualquier dispositivo de la red con `http://IP:8787/admin`) y escribe el PIN.
+El PIN se guarda en `hub/data/local.json`; para fijarlo: `node hub.js --admin-pin 1234`.
+
+Muestra en vivo: ventas totales, ticket medio, donativos, efectivo por cobrar/cobrado en caja, forma de cobro, ventas por camarero, lo más vendido, ventas por hora, dispositivos conectados, y exporta CSV.
+**Bizum por camarero**: marca/desmarca a cada uno (o añade un nombre); el móvil lo recibe en menos de 45 s.
+
+Limitaciones: el resumen solo incluye lo que el servidor ha visto desde que arrancó (se guarda en `data/ledger.json`); con dos servidores, los permisos de Bizum se cambian en cada uno.

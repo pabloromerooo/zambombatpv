@@ -863,7 +863,13 @@ const lineTxt=i=>`${i.q}× ${i.n}${i.x?' ('+i.x+')':''}`;
 function decOne(n){const ks=Object.keys(cart).filter(k=>kName(k)===n);if(!ks.length)return;const k=ks.includes(n)?n:ks[ks.length-1];cart[k]--;if(cart[k]<=0)delete cart[k]}
 const cartTotal=()=>cartItems().reduce((s,i)=>s+cents(i.p)*i.q,0)/100;
 
+async function refreshBizum(){
+  try{const S=getSess();if(!window.HUB||!S||!S.local)return;
+    const r=await fetch('/api/join?code='+encodeURIComponent(store.get('zmb.hubcode','')||'')+'&name='+encodeURIComponent(S.name),{cache:'no-store'});
+    if(!r.ok)return;const j=await r.json();if(typeof j.bizum==='boolean'&&j.bizum!==!!S.bizum){S.bizum=j.bizum;saveSess(S)}}catch(e){}
+}
 async function startBar(){
+  refreshBizum();setInterval(refreshBizum,45000);
   orders=(await DB.all()).sort((a,b)=>a.ts-b.ts);orders.forEach(o=>byId.set(o.id,o));
   {const S0=getSess();if(S0&&!waiter){waiter=S0.name.slice(0,14);store.set('zmb.w',waiter)}}
   $('#app').innerHTML=`

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Panel local · Solera TPV</title>
+<style>
+:root{--bg:#09090a;--s1:#121110;--s2:#181716;--s3:#211f1d;--line:#262321;--line2:#37332f;--tx:#f3eee6;--mut:#8f8981;--gold:#c9a36a;--ok:#3fbf8b;--red:#ff5c5c;--amb:#f2a33a}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font-family:"SF Pro Display",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:16px 16px 60px;max-width:1100px;margin:0 auto}
+h1{margin:0;font-size:22px;font-weight:650}h2{margin:26px 0 10px;font-size:11px;color:var(--mut);letter-spacing:.16em;font-weight:600}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.top .sp{flex:1}
+.pill{font-size:12px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--s3);border:1px solid var(--line2);color:var(--mut)}.pill.ok{color:var(--ok);border-color:rgba(63,191,139,.5)}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+.btn{height:42px;padding:0 16px;border-radius:12px;background:var(--s3);border:1px solid var(--line2);font-weight:600;font-size:14px}.btn.red{color:#ff9d9d;border-color:rgba(255,92,92,.4)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.kpi{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:14px}.kpi small{display:block;font-size:10.5px;letter-spacing:.14em;color:var(--mut);font-weight:600}.kpi b{display:block;font-size:28px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}.kpi.g b{color:var(--gold)}.kpi span{font-size:12px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:6px 14px}
+table{width:100%;border-collapse:collapse}td,th{padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;text-align:left}tr:last-child td{border:0}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+th{font-size:10.5px;letter-spacing:.12em;color:var(--mut);font-weight:600}
+.bar{height:8px;border-radius:4px;background:var(--gold);min-width:2px}.hrs{display:flex;align-items:flex-end;gap:4px;height:90px;padding:10px 0 4px}.hrs div{flex:1;background:var(--gold);border-radius:3px 3px 0 0;min-height:2px;position:relative}.hrs div i{position:absolute;bottom:-17px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--mut);font-style:normal}
+.sw{display:inline-flex;align-items:center;gap:8px;cursor:pointer}.sw input{width:20px;height:20px;accent-color:var(--gold)}
+.login{max-width:340px;margin:18vh auto 0;text-align:center}.login input{width:100%;height:54px;border-radius:14px;background:var(--s2);border:1px solid var(--line2);padding:0 16px;font-size:20px;text-align:center;margin:16px 0 10px}
+.err{color:var(--red);font-size:14px;min-height:20px}.hint{color:var(--mut);font-size:13px;line-height:1.5}
+.add{display:flex;gap:8px;margin:10px 0 8px}.add input{flex:1;height:42px;border-radius:12px;background:var(--s2);border:1px solid var(--line2);padding:0 12px}
+</style></head><body>
+<div id="app"></div>
+<script>
+const $=(s,r=document)=>r.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const eur=n=>(Math.round(n*100)/100).toFixed(2).replace('.',',')+' €';
+let PIN=sessionStorage.getItem('zmb.pin')||'',D=null,timer=0;
+async function api(p,body){
+  const r=await fetch(p,{method:body?'POST':'GET',headers:{'x-pin':PIN,'content-type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+  if(r.status===401)throw new Error('PIN');if(!r.ok)throw new Error('Error '+r.status);return r.json();
+}
+function login(msg){
+  clearInterval(timer);
+  $('#app').innerHTML=`<div class="login"><h1>Panel local</h1><p class="hint">Escribe el PIN del administrador.<br>Sale en la ventana donde arrancaste el servidor.</p>
+    <input id="pin" inputmode="text" autocomplete="off" placeholder="PIN"><div class="err">${esc(msg||'')}</div><button class="btn" id="go" style="width:100%">Entrar</button></div>`;
+  const go=async()=>{PIN=$('#pin').value.trim();try{await api('/api/admin/state');sessionStorage.setItem('zmb.pin',PIN);start()}catch(e){login(e.message==='PIN'?'PIN incorrecto':'No se puede conectar con el servidor')}};
+  $('#go').onclick=go;$('#pin').onkeydown=e=>{if(e.key==='Enter')go()};$('#pin').focus();
+}
+const live=o=>!o.void;
+function stats(){
+  const L=D.orders.filter(live),sum=a=>a.reduce((s,o)=>s+o.total+(o.don||0),0);
+  const pays={},ws={},items={},hrs={};
+  L.forEach(o=>{const k=o.pay||'—';(pays[k]=pays[k]||{n:0,c:0}).n++;pays[k].c+=o.total+(o.don||0);
+    const w=o.w||'?';(ws[w]=ws[w]||{n:0,c:0}).n++;ws[w].c+=o.total+(o.don||0);
+    (o.items||[]).forEach(i=>{(items[i.n]=items[i.n]||{q:0,c:0}).q+=i.q;items[i.n].c+=i.q*i.p});
+    const h=new Date(o.ts).getHours();hrs[h]=(hrs[h]||0)+o.total+(o.don||0)});
+  const cashPend=L.filter(o=>o.pay==='efectivo'&&!o.paid),cashDone=L.filter(o=>o.pay==='efectivo'&&o.paid);
+  return{L,tot:sum(L),don:L.reduce((s,o)=>s+(o.don||0),0),pays,ws,items,hrs,cashPend,cashDone,voided:D.orders.length-L.length};
+}
+const PN={efectivo:'Efectivo',tarjeta:'Tarjeta',bizum:'Bizum'};
+function draw(){
+  if(!D)return;const S=stats(),n=S.L.length;
+  const top=Object.entries(S.items).sort((a,b)=>b[1].q-a[1].q).slice(0,10),mx=top[0]?top[0][1].q:1;
+  const hs=Object.keys(S.hrs).map(Number).sort((a,b)=>a-b),hmax=Math.max(1,...Object.values(S.hrs));
+  const goal=D.goal?Math.min(100,S.tot/D.goal*100):0;
+  const sc=y=>{const x=window.scrollY;return x};const y=window.scrollY;
+  $('#app').innerHTML=`<div class="top"><h1>${esc(D.event||'Solera TPV')} <span style="color:var(--mut);font-weight:500">· panel local</span></h1><span class="sp"></span>
+    <span class="pill ${D.clients.barra?'ok':''}">${D.clients.barra} camareros</span><span class="pill ${D.clients.cocina?'ok':''}">cocina ${D.clients.cocina?'✔':'—'}</span><span class="pill ${D.clients.caja?'ok':''}">${D.clients.caja} caja${D.clients.caja===1?'':'s'}</span>
+    <button class="btn" id="csv">CSV</button></div>
+  <p class="hint" style="margin:0">Código del evento: <b style="color:var(--tx)">${esc(D.code)}</b>${D.self.length?' · este servidor: '+D.self.map(esc).join(', '):''}${D.peers.length?' · enlazado con '+D.peers.map(esc).join(', '):''}</p>
+  <h2>RESUMEN</h2><div class="kpis">
+    <div class="kpi g"><small>VENTAS</small><b>${eur(S.tot)}</b><span>${n} pedidos${S.voided?' · '+S.voided+' anulados':''}</span></div>
+    <div class="kpi"><small>TICKET MEDIO</small><b>${n?eur(S.tot/n):'—'}</b></div>
+    <div class="kpi"><small>DONATIVOS</small><b>${eur(S.don)}</b></div>
+    <div class="kpi"><small>POR COBRAR EN CAJA</small><b>${eur(S.cashPend.reduce((s,o)=>s+o.total+(o.don||0),0))}</b><span>${S.cashPend.length} tickets</span></div>
+    <div class="kpi"><small>COBRADO EN CAJA</small><b>${eur(S.cashDone.reduce((s,o)=>s+o.total+(o.don||0),0))}</b><span>${S.cashDone.length} tickets</span></div></div>
+  ${D.goal?`<div class="card" style="margin-top:12px;padding:12px 14px"><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mut)"><span>Objetivo ${eur(D.goal)}</span><span>${Math.round(goal)}%</span></div><div style="height:10px;background:var(--s3);border-radius:5px;margin-top:8px"><div class="bar" style="width:${goal}%;height:10px;border-radius:5px"></div></div></div>`:''}
+  <div class="grid2"><div><h2>FORMA DE COBRO</h2><div class="card"><table><tbody>${Object.entries(S.pays).map(([k,v])=>`<tr><td>${PN[k]||k}</td><td class="r">${v.n}</td><td class="r">${eur(v.c)}</td></tr>`).join('')||'<tr><td class="hint">Sin pedidos</td></tr>'}</tbody></table></div></div>
+  <div><h2>POR CAMARERO</h2><div class="card"><table><tbody>${Object.entries(S.ws).sort((a,b)=>b[1].c-a[1].c).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v.n}</td><td class="r">${eur(v.c)}</td></tr>`).join('')||'<tr><td class="hint">Sin pedidos</td></tr>'}</tbody></table></div></div></div>
+  <div class="grid2"><div><h2>MÁS VENDIDO</h2><div class="card"><table><tbody>${top.map(([k,v])=>`<tr><td style="width:40%">${esc(k)}</td><td><div class="bar" style="width:${v.q/mx*100}%"></div></td><td class="r">${v.q}</td></tr>`).join('')||'<tr><td class="hint">Sin pedidos</td></tr>'}</tbody></table></div></div>
+  <div><h2>POR HORA</h2><div class="card" style="padding-bottom:26px"><div class="hrs">${hs.map(h=>`<div style="height:${S.hrs[h]/hmax*100}%" title="${eur(S.hrs[h])}"><i>${h}h</i></div>`).join('')||'<span class="hint">Sin pedidos</span>'}</div></div></div></div>
+  <h2>BIZUM POR CAMARERO</h2><div class="card"><table><tbody>${D.bizum.map(b=>`<tr><td>${esc(b.name)}</td><td class="r"><label class="sw"><input type="checkbox" data-bz="${esc(b.name)}" ${b.on?'checked':''}>${b.on?'Sí':'No'}</label></td></tr>`).join('')||'<tr><td class="hint">Todavía no hay camareros. Añade uno abajo o espera a que hagan su primer pedido.</td></tr>'}</tbody></table></div>
+  <div class="add"><input id="newbz" placeholder="Añadir camarero con Bizum (nombre tal como lo escribe al entrar)"><button class="btn" id="addbz">Añadir</button></div>
+  <p class="hint">Los cambios llegan al móvil del camarero en menos de un minuto. Si usas dos servidores, haz el cambio en los dos.</p>
+  <h2>NUEVA NOCHE</h2><button class="btn red" id="reset">Borrar los datos de este servidor</button>`;
+  window.scrollTo(0,y);
+  $('#csv').onclick=csv;
+  document.querySelectorAll('[data-bz]').forEach(c=>c.onchange=async()=>{await api('/api/admin/bizum',{name:c.dataset.bz,on:c.checked});refresh()});
+  $('#addbz').onclick=async()=>{const n=$('#newbz').value.trim();if(n.length<2)return;await api('/api/admin/bizum',{name:n,on:true});refresh()};
+  $('#reset').onclick=async()=>{if(confirm('¿Borrar todos los pedidos guardados en este servidor? No se puede deshacer.')&&confirm('Seguro del todo: se pierde el resumen de la noche.')){await api('/api/admin/reset',{confirm:true});refresh()}};
+}
+function csv(){
+  const rows=[['Nº','Hora','Camarero','Mesa','Productos','Total','Donativo','Pago','Cobrado','Estado']];
+  D.orders.sort((a,b)=>a.ts-b.ts).forEach(o=>rows.push([o.num??'',new Date(o.ts).toLocaleString('es-ES'),o.w,o.tb||'',(o.items||[]).map(i=>i.q+'x '+i.n).join(' + '),String(o.total).replace('.',','),String(o.don||0).replace('.',','),PN[o.pay]||o.pay,o.paid?'sí':'no',o.void?'anulado':'ok']));
+  const t='﻿'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='solera-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+}
+async function refresh(){try{D=await api('/api/admin/state');draw()}catch(e){if(e.message==='PIN')login('PIN incorrecto')}}
+function start(){refresh();clearInterval(timer);timer=setInterval(()=>{if(!document.activeElement||document.activeElement.tagName!=='INPUT')refresh()},5000)}
+PIN?(api('/api/admin/state').then(start).catch(()=>login())):login();
+</script></body></html>
