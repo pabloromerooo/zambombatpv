@@ -48,10 +48,10 @@ function stats(){
     const w=o.w||'?';(ws[w]=ws[w]||{n:0,c:0}).n++;ws[w].c+=o.total+(o.don||0);
     (o.items||[]).forEach(i=>{(items[i.n]=items[i.n]||{q:0,c:0}).q+=i.q;items[i.n].c+=i.q*i.p});
     const h=new Date(o.ts).getHours();hrs[h]=(hrs[h]||0)+o.total+(o.don||0)});
-  const cashPend=L.filter(o=>o.pay==='efectivo'&&!o.paid),cashDone=L.filter(o=>o.pay==='efectivo'&&o.paid);
+  const cashPend=L.filter(o=>(o.pay==='efectivo'||o.pay==='ticket')&&!o.paid),cashDone=L.filter(o=>(o.pay==='efectivo'||o.pay==='ticket')&&o.paid);
   return{L,tot:sum(L),don:L.reduce((s,o)=>s+(o.don||0),0),pays,ws,items,hrs,cashPend,cashDone,voided:D.orders.length-L.length};
 }
-const PN={efectivo:'Efectivo',tarjeta:'Tarjeta',bizum:'Bizum'};
+const PN={efectivo:'Efectivo',tarjeta:'Tarjeta',bizum:'Bizum',ticket:'Tickets'};
 function draw(){
   if(!D)return;const S=stats(),n=S.L.length;
   const top=Object.entries(S.items).sort((a,b)=>b[1].q-a[1].q).slice(0,10),mx=top[0]?top[0][1].q:1;

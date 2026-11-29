@@ -187,6 +187,7 @@ details{margin-top:14px}summary{color:var(--mut);font-size:13px;padding:8px 0;cu
 .payg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 4px}
 .payb{flex-direction:column;justify-content:center;gap:8px;height:128px;min-height:0;margin:0;padding:0 8px;border-radius:22px;font-size:20px;font-weight:700;text-align:center;border-width:1.5px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .payb i{font-size:38px;width:auto;line-height:1}
+.payb.ticket{background:rgba(201,163,106,.14);border-color:rgba(201,163,106,.55);color:#e6cfa3}
 .payb.efectivo{background:rgba(63,191,139,.14);border-color:rgba(63,191,139,.55);color:#9be8c6}
 .payb.tarjeta{background:rgba(110,160,255,.14);border-color:rgba(110,160,255,.55);color:#b4cdff}
 .payb.bizum{background:rgba(5,195,192,.13);border-color:rgba(5,195,192,.55);color:#8ceceb}
@@ -1032,7 +1033,8 @@ function setSold(list){
     if(added.length)toast('Agotado: '+added.map(esc).join(', ')+(lost?' (quitado de tu pedido)':''),{kind:'warn',ms:4000});
   }
 }
-const PAYS={efectivo:['Efectivo','💶'],tarjeta:['Tarjeta','💳'],bizum:['Bizum','📱']};
+const PAYS={efectivo:['Efectivo','💶'],tarjeta:['Tarjeta','💳'],bizum:['Bizum','📱'],ticket:['Tickets','🎟️']};
+const viaCaja=p=>p==='efectivo'||p==='ticket';
 const bizumOK=()=>{const s=getSess()||{};return s.role==='admin'||!!s.bizum};
 const givenOf=(o,i)=>(o.g&&o.g[i])||0;
 const isDrink=it=>(it.k||'c')==='b';
@@ -1078,7 +1080,7 @@ function submitOrder(){
   sendLock=true;setTimeout(()=>sendLock=false,600);
   const snap=items.map(i=>({n:i.n,p:i.p,q:i.q,x:i.x,k:i.k})),tot=cartTotal(),w=waiter;
   askPay(tot,({pay,don,tb,gv})=>{
-    const o={id:DEV+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),w,items:snap,total:tot,ts:Date.now(),st:'queued',num:null,pay,paid:pay!=='efectivo',gv:pay==='efectivo'?gv:0,don,tb,go:null,sd:{},g:snap.map(()=>0)};
+    const o={id:DEV+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),w,items:snap,total:tot,ts:Date.now(),st:'queued',num:null,pay,paid:!viaCaja(pay),gv:pay==='efectivo'?gv:0,don,tb,go:null,sd:{},g:snap.map(()=>0)};
     cart={};updateCart();                      // carrito limpio al instante
     orders.push(o);byId.set(o.id,o);transmit(o);DB.put(o);
     buzz([30,30,60]);
@@ -1094,10 +1096,10 @@ function transmit(o){
 function applyStatus(id,num,st,go,sd,deny){
   const o=byId.get(id);if(!o)return;let ch=false;
   if(num!=null&&o.num!==num){o.num=num;ch=true}
-  if(o.st==='void'){if(st==='void'&&o.vp){o.vp=false;ch=true;if(o.pay==='efectivo')Net.send({t:'cvoid',id:o.id})}
+  if(o.st==='void'){if(st==='void'&&o.vp){o.vp=false;ch=true;if(viaCaja(o.pay))Net.send({t:'cvoid',id:o.id})}
     else if(deny&&o.vp){o.st='acked';o.vp=false;ch=true;toast(`No se puede anular #${pad(o.num||0)}: cocina ya lo prepara`,{kind:'bad',ms:5000});buzz([80,40,80])}
     if(ch){DB.put(o);updatePill()}return}
-  if(st==='void'){o.st='void';o.vp=false;DB.put(o);if(o.pay==='efectivo')Net.send({t:'cvoid',id:o.id});updatePill();toast(`Cocina ha anulado el pedido #${pad(o.num||0)}`,{kind:'bad',ms:6000});buzz([100,60,100]);return}
+  if(st==='void'){o.st='void';o.vp=false;DB.put(o);if(viaCaja(o.pay))Net.send({t:'cvoid',id:o.id});updatePill();toast(`Cocina ha anulado el pedido #${pad(o.num||0)}`,{kind:'bad',ms:6000});buzz([100,60,100]);return}
   const ns=st==='done'?'done':'acked';
   const g2=go||null;if((o.go||null)!==g2){if(g2&&!o.go&&!o.items.every(i=>i.k==='b')){toast(`🔥 #${pad(o.num||0)} marchando`,{kind:'ok',ms:2200});buzz(40)}o.go=g2;ch=true}
   if(sd&&JSON.stringify(sd)!==JSON.stringify(o.sd||{})){
@@ -1118,10 +1120,10 @@ let cLast=0;
 const cajaAlive=()=>Date.now()-cLast<ALIVE_MS;
 function bCaja(m){
   if(m.to&&m.to!==DEV)return;cLast=Date.now();
-  if(m.t==='cash'){const o=byId.get(m.id);if(o&&o.pay==='efectivo'){o.paid=!!m.paid;DB.put(o)}}
+  if(m.t==='cash'){const o=byId.get(m.id);if(o&&viaCaja(o.pay)){o.paid=!!m.paid;DB.put(o)}}
   else if(m.t==='cpong'){
     const ids=new Set(m.ids||[]),pd=new Set(m.pd||[]),vo=new Set(m.vo||[]);
-    orders.forEach(o=>{if(o.pay!=='efectivo')return;
+    orders.forEach(o=>{if(!viaCaja(o.pay))return;
       if(o.st!=='void'&&!ids.has(o.id))transmit(o);
       if(ids.has(o.id)&&!!o.paid!==pd.has(o.id)){o.paid=pd.has(o.id);DB.put(o)}
       if(o.st==='void'&&!o.vp&&ids.has(o.id)&&!vo.has(o.id))Net.send({t:'cvoid',id:o.id});
@@ -1219,7 +1221,7 @@ function barHistory(filter='act'){
     const part=!vd&&o.sd&&Object.keys(o.sd).length&&o.st!=='done'?`<div class="hint" style="margin:0 0 6px;font-size:12.5px">${Object.keys(o.sd).map(k=>KLAB[k]+' ✔').join(' · ')}</div>`:'';
     return `<div class="oc ${fin?'fin':''}" data-o="${o.id}"><div class="och"><span class="n">${o.num!=null?'#'+pad(o.num):'···'}</span>${o.tb?`<span class="tbtag">${esc(o.tb)}</span>`:''}<span class="s ${s[1]}" style="font-size:11px;font-weight:700;letter-spacing:.08em">${s[0]}</span><span class="tt">${eur(o.total+(o.don||0))}</span></div>${part}
       ${o.items.map((it,i)=>{const g=givenOf(o,i);return `<div class="gl ${g>=it.q?'all':''}"><span class="gn">${esc(it.n)}${it.q>1?` <small style="color:var(--mut)">${g}/${it.q}</small>`:''}${it.x?`<br><small style="color:var(--gold)">✎ ${esc(it.x)}</small>`:''}</span><span class="chips">${vd?'':Array.from({length:it.q},(_,k)=>`<button class="chip ${k<g?'on':''}" data-i="${i}" data-k="${k}">✓</button>`).join('')}</span></div>`}).join('')}
-      <div class="ofoot">${o.paid&&PAYS[o.pay]?`<span>${PAYS[o.pay][1]} ${PAYS[o.pay][0]}${o.don?' · don. '+eur(o.don):''}</span>`:(o.pay==='efectivo'?`<span>💶 Efectivo · en caja${o.gv?' · vuelta '+eur(Math.max(0,R2(o.gv-o.total-(o.don||0)))):''}</span>`:'<span></span>')}<span style="flex:1"></span>
+      <div class="ofoot">${o.paid&&PAYS[o.pay]?`<span>${PAYS[o.pay][1]} ${PAYS[o.pay][0]}${o.don?' · don. '+eur(o.don):''}</span>`:(o.pay==='ticket'?`<span>🎟️ Tickets · en caja</span>`:o.pay==='efectivo'?`<span>💶 Efectivo · en caja${o.gv?' · vuelta '+eur(Math.max(0,R2(o.gv-o.total-(o.don||0)))):''}</span>`:'<span></span>')}<span style="flex:1"></span>
         ${vd?(o.vp?'<span>anulando…</span>':''):`${canCancel(o)?'<button class="btn" data-edit>Editar</button><button class="btn red" data-void>Anular</button>':''}${o.st!=='done'&&!o.go&&['sent','acked','hand'].includes(o.st)&&!o.rush?'<button class="btn" data-rush>⚡ Prisa</button>':''}${fullyGiven(o)?'':'<button class="btn" data-all>Todo entregado</button>'}`}</div></div>`}).join('');
   const m=modal(`<h2>Mis pedidos</h2><div class="seg" style="margin-bottom:6px"><button class="${filter==='act'?'sel':''}" data-f="act">Activos</button><button class="${filter==='all'?'sel':''}" data-f="all">Todos</button></div>
     ${rows||`<p class="hint">${filter==='act'?'No tienes pedidos activos.':'Todavía no hay pedidos.'}</p>`}`,'wide');
@@ -1602,9 +1604,9 @@ function cHandle(m,reply){
   if(m.src==='barra'){
     if(m.dev)cSeen.set(m.dev,{w:m.w||'?',t:Date.now()});
     if(m.t==='order'&&m.o&&m.o.id){
-      if(m.o.pay!=='efectivo')return;
+      if(!viaCaja(m.o.pay))return;
       if(!byId.get(m.o.id)){
-        const x=m.o,o={id:x.id,w:x.w,items:x.items,total:x.total,don:x.d||0,tb:x.tb||'',ts:x.ts,rcv:Date.now(),dev:m.dev||'',gv:x.gv||0,paid:!!x.p,pay:'efectivo',st:'open',num:null};
+        const x=m.o,o={id:x.id,w:x.w,items:x.items,total:x.total,don:x.d||0,tb:x.tb||'',ts:x.ts,rcv:Date.now(),dev:m.dev||'',gv:x.gv||0,paid:!!x.p,pay:x.pay,st:'open',num:null};
         orders.push(o);byId.set(o.id,o);DB.put(o);if(!o.paid){chimeReady()}
       }
       cPong(reply,m.dev);cRender();
@@ -1633,9 +1635,9 @@ function cCard(o,dn){
   return `<div class="cj-card ${dn?'dn':''}" data-o="${o.id}">
     <div class="cj-top"><span class="n">${o.num!=null?'#'+pad(o.num):'···'}</span>${o.tb?`<span class="tbtag">${esc(o.tb)}</span>`:''}<span>${esc(wLabel(o.w))}</span><span style="margin-left:auto">${dn?'cobrado'+(o.by?' por '+esc(o.by):''):ago(o.ts)}</span></div>
     <div class="cj-items">${o.items.map(i=>i.q+'× '+esc(i.n)).join(' · ')}</div>
-    <div class="cj-money"><div><small>COBRAR</small><b>${eur(due)}</b></div><div><small>DAN</small><b>${o.gv?eur(o.gv):'—'}</b></div>
-      <div class="dv"><small>DEVOLVER</small><b>${chg==null?'¿?':chg<0?'Falta '+eur(-chg):eur(chg)}</b></div></div>
-    ${dn?'':`<div class="cj-bills"><button data-g="${due}" class="${o.gv===due?'sel':''}">Justo</button>${bills.map(a=>`<button data-g="${a}" class="${o.gv===a?'sel':''}">${a} €</button>`).join('')}<button data-other>Otra…</button></div>`}
+    ${o.pay==='ticket'?`<div class="cj-money"><div><small>COBRAR EN</small><b>🎟️ TICKETS</b></div><div class="dv"><small>IMPORTE</small><b>${eur(due)}</b></div></div>`:`<div class="cj-money"><div><small>COBRAR</small><b>${eur(due)}</b></div><div><small>DAN</small><b>${o.gv?eur(o.gv):'—'}</b></div>
+      <div class="dv"><small>DEVOLVER</small><b>${chg==null?'¿?':chg<0?'Falta '+eur(-chg):eur(chg)}</b></div></div>`}
+    ${dn||o.pay==='ticket'?'':`<div class="cj-bills"><button data-g="${due}" class="${o.gv===due?'sel':''}">Justo</button>${bills.map(a=>`<button data-g="${a}" class="${o.gv===a?'sel':''}">${a} €</button>`).join('')}<button data-other>Otra…</button></div>`}
     <button class="cj-ok" data-ok>${dn?'Deshacer cobro':'COBRADO ✔'}</button></div>`;
 }
 function cRender(){
