@@ -893,7 +893,7 @@ async function startBar(){
   setInterval(ping,3000);setInterval(()=>{checkAlive();updatePill();updHist()},1000);ping();Net.onWsOpen=ping;
   keepAwake();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(()=>{if(!barAlive())toast('Sin conexión con cocina',{kind:'warn',ms:7000,action:['RECONECTAR',barPairing]})},3500)});
-  syncMenu();setInterval(syncMenu,120000);addEventListener('online',syncMenu);
+  syncMenu();setInterval(syncMenu,window.HUB?30000:120000);addEventListener('online',syncMenu);
   syncCloud();setInterval(syncCloud,30000);addEventListener('online',syncCloud);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncCloud()});
 }
 /* carta en la nube: se descarga cuando hay internet y se guarda en el móvil */
@@ -1351,7 +1351,7 @@ async function startKitchen(){
   Net.init(kHandle);
   renderKitchen();
   let lastN=0;setInterval(()=>{tick();kPill();kChip();Net.sweep(60000);const n=kAlive().length;if(n===0&&lastN>0&&dock&&!dock.open&&!window.HUB){dock.pinned=false;dockSet(true)}lastN=n},1000);kPill();kChip();
-  syncMenu();setInterval(syncMenu,120000);addEventListener('online',syncMenu);
+  syncMenu();setInterval(syncMenu,window.HUB?30000:120000);addEventListener('online',syncMenu);
   keepAwake();
   toast('Toca cualquier botón una vez para activar el sonido',{kind:'warn',ms:4000});
 }

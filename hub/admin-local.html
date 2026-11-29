@@ -20,6 +20,8 @@ th{font-size:10.5px;letter-spacing:.12em;color:var(--mut);font-weight:600}
 .sw{display:inline-flex;align-items:center;gap:8px;cursor:pointer}.sw input{width:20px;height:20px;accent-color:var(--gold)}
 .login{max-width:340px;margin:18vh auto 0;text-align:center}.login input{width:100%;height:54px;border-radius:14px;background:var(--s2);border:1px solid var(--line2);padding:0 16px;font-size:20px;text-align:center;margin:16px 0 10px}
 .err{color:var(--red);font-size:14px;min-height:20px}.hint{color:var(--mut);font-size:13px;line-height:1.5}
+.mc{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}.mc .h{display:flex;gap:8px;margin-bottom:8px}.mc input,.mc select{height:40px;border-radius:10px;background:var(--s2);border:1px solid var(--line2);padding:0 10px;min-width:0}.mc .h input{flex:1;font-weight:650}
+.mi{display:grid;grid-template-columns:1fr 84px 96px 40px;gap:6px;margin-bottom:6px}.mi input[type=number]{text-align:right}.x{height:40px;border-radius:10px;background:var(--s3);border:1px solid var(--line2);color:#ff9d9d}.sm{height:36px;padding:0 12px;border-radius:10px;background:var(--s3);border:1px solid var(--line2);font-size:13px}
 .add{display:flex;gap:8px;margin:10px 0 8px}.add input{flex:1;height:42px;border-radius:12px;background:var(--s2);border:1px solid var(--line2);padding:0 12px}
 </style></head><body>
 <div id="app"></div>
@@ -71,10 +73,12 @@ function draw(){
   <div><h2>POR CAMARERO</h2><div class="card"><table><tbody>${Object.entries(S.ws).sort((a,b)=>b[1].c-a[1].c).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v.n}</td><td class="r">${eur(v.c)}</td></tr>`).join('')||'<tr><td class="hint">Sin pedidos</td></tr>'}</tbody></table></div></div></div>
   <div class="grid2"><div><h2>MÁS VENDIDO</h2><div class="card"><table><tbody>${top.map(([k,v])=>`<tr><td style="width:40%">${esc(k)}</td><td><div class="bar" style="width:${v.q/mx*100}%"></div></td><td class="r">${v.q}</td></tr>`).join('')||'<tr><td class="hint">Sin pedidos</td></tr>'}</tbody></table></div></div>
   <div><h2>POR HORA</h2><div class="card" style="padding-bottom:26px"><div class="hrs">${hs.map(h=>`<div style="height:${S.hrs[h]/hmax*100}%" title="${eur(S.hrs[h])}"><i>${h}h</i></div>`).join('')||'<span class="hint">Sin pedidos</span>'}</div></div></div></div>
+  <h2>CARTA Y PRECIOS</h2><div id="menuHold"></div>
   <h2>BIZUM POR CAMARERO</h2><div class="card"><table><tbody>${D.bizum.map(b=>`<tr><td>${esc(b.name)}</td><td class="r"><label class="sw"><input type="checkbox" data-bz="${esc(b.name)}" ${b.on?'checked':''}>${b.on?'Sí':'No'}</label></td></tr>`).join('')||'<tr><td class="hint">Todavía no hay camareros. Añade uno abajo o espera a que hagan su primer pedido.</td></tr>'}</tbody></table></div>
   <div class="add"><input id="newbz" placeholder="Añadir camarero con Bizum (nombre tal como lo escribe al entrar)"><button class="btn" id="addbz">Añadir</button></div>
   <p class="hint">Los cambios llegan al móvil del camarero en menos de un minuto. Si usas dos servidores, haz el cambio en los dos.</p>
   <h2>NUEVA NOCHE</h2><button class="btn red" id="reset">Borrar los datos de este servidor</button>`;
+  $('#menuHold').replaceWith(MB);if(!ME)loadMenu();
   window.scrollTo(0,y);
   $('#csv').onclick=csv;
   document.querySelectorAll('[data-bz]').forEach(c=>c.onchange=async()=>{await api('/api/admin/bizum',{name:c.dataset.bz,on:c.checked});refresh()});
@@ -86,6 +90,29 @@ function csv(){
   D.orders.sort((a,b)=>a.ts-b.ts).forEach(o=>rows.push([o.num??'',new Date(o.ts).toLocaleString('es-ES'),o.w,o.tb||'',(o.items||[]).map(i=>i.q+'x '+i.n).join(' + '),String(o.total).replace('.',','),String(o.don||0).replace('.',','),PN[o.pay]||o.pay,o.paid?'sí':'no',o.void?'anulado':'ok']));
   const t='﻿'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='solera-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+}
+const MB=document.createElement('div');let ME=null,MG=0,MLOCAL=false;
+function loadMenu(){ME=JSON.parse(JSON.stringify(D.menu||[]));MG=D.goal||0;MLOCAL=D.menuLocal;drawMenu()}
+function drawMenu(msg){
+  MB.innerHTML=`<p class="hint" style="margin:0 0 10px">${MLOCAL?'Carta editada en este servidor.':'Ahora mismo se usa la carta que bajó <b>pull.js</b> de la nube.'} Los cambios llegan a los móviles en ~30 s. Los pedidos ya hechos no cambian.</p>`+
+  ME.map((c,ci)=>`<div class="mc"><div class="h"><input data-cn="${ci}" value="${esc(c.name)}" placeholder="Categoría"><button class="x" data-dc="${ci}" title="Borrar categoría">🗑</button></div>`+
+    c.items.map((i,ii)=>`<div class="mi"><input data-in="${ci}.${ii}" value="${esc(i.n)}" placeholder="Producto"><input type="number" step="0.05" min="0" inputmode="decimal" data-ip="${ci}.${ii}" value="${i.p}"><select data-ik="${ci}.${ii}"><option value="b" ${i.k==='b'?'selected':''}>Barra</option><option value="c" ${i.k!=='b'?'selected':''}>Cocina</option></select><button class="x" data-di="${ci}.${ii}">✕</button></div>`).join('')+
+    `<button class="sm" data-ai="${ci}">+ Producto</button></div>`).join('')+
+  `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="sm" id="addCat">+ Categoría</button><label class="hint">Objetivo € <input type="number" id="goalIn" value="${MG}" style="width:90px;height:36px;border-radius:10px;background:var(--s2);border:1px solid var(--line2);color:var(--tx);padding:0 8px"></label><span class="sp" style="flex:1"></span>${MLOCAL?'<button class="sm" id="mRest">Volver a la carta de la nube</button>':''}<button class="btn" id="mSave" style="background:var(--gold);color:#000">Guardar carta</button></div><div class="${msg&&msg[0]==='!'?'err':'hint'}" style="margin-top:8px;min-height:20px">${esc(msg?msg.replace(/^!/,''):'')}</div>`;
+  const q=a=>MB.querySelectorAll(a),two=v=>v.split('.').map(Number);
+  q('[data-cn]').forEach(e=>e.oninput=()=>ME[e.dataset.cn].name=e.value);
+  q('[data-in]').forEach(e=>e.oninput=()=>{const[a,b]=two(e.dataset.in);ME[a].items[b].n=e.value});
+  q('[data-ip]').forEach(e=>e.oninput=()=>{const[a,b]=two(e.dataset.ip);ME[a].items[b].p=parseFloat(String(e.value).replace(',','.'))||0});
+  q('[data-ik]').forEach(e=>e.onchange=()=>{const[a,b]=two(e.dataset.ik);ME[a].items[b].k=e.value});
+  q('[data-dc]').forEach(e=>e.onclick=()=>{if(confirm('¿Borrar la categoría entera?')){ME.splice(+e.dataset.dc,1);drawMenu()}});
+  q('[data-di]').forEach(e=>e.onclick=()=>{const[a,b]=two(e.dataset.di);ME[a].items.splice(b,1);drawMenu()});
+  q('[data-ai]').forEach(e=>e.onclick=()=>{ME[+e.dataset.ai].items.push({n:'',p:0,k:/^bebida/i.test(ME[+e.dataset.ai].name)?'b':'c'});drawMenu();const l=MB.querySelectorAll('[data-in^="'+e.dataset.ai+'."]');l[l.length-1].focus()});
+  $('#addCat',MB).onclick=()=>{ME.push({name:'Nueva categoría',items:[]});drawMenu()};
+  $('#goalIn',MB).oninput=e=>MG=parseFloat(e.target.value)||0;
+  if($('#mRest',MB))$('#mRest',MB).onclick=async()=>{if(confirm('¿Descartar los cambios de este servidor y usar la carta de la nube?')){await api('/api/admin/menu',{restore:true});ME=null;await refresh()}};
+  $('#mSave',MB).onclick=async()=>{
+    const bad=ME.find(c=>!c.name.trim()||c.items.some(i=>!i.n.trim()));if(bad){drawMenu('!Hay categorías o productos sin nombre');return}
+    try{await api('/api/admin/menu',{menu:ME.filter(c=>c.items.length),goal:MG});MLOCAL=true;drawMenu('✔ Guardada. Los móviles la reciben en unos segundos.')}catch(e){drawMenu('!No se pudo guardar: '+e.message)}};
 }
 async function refresh(){try{D=await api('/api/admin/state');draw()}catch(e){if(e.message==='PIN')login('PIN incorrecto')}}
 function start(){refresh();clearInterval(timer);timer=setInterval(()=>{if(!document.activeElement||document.activeElement.tagName!=='INPUT')refresh()},5000)}

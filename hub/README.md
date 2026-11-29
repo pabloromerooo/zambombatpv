@@ -61,3 +61,6 @@ Muestra en vivo: ventas totales, ticket medio, donativos, efectivo por cobrar/co
 **Bizum por camarero**: marca/desmarca a cada uno (o añade un nombre); el móvil lo recibe en menos de 45 s.
 
 Limitaciones: el resumen solo incluye lo que el servidor ha visto desde que arrancó (se guarda en `data/ledger.json`); con dos servidores, los permisos de Bizum se cambian en cada uno.
+
+### Editar la carta desde el panel local
+En `/admin` → **Carta y precios** puedes cambiar nombres, precios, barra/cocina, añadir o borrar productos y categorías, y el objetivo. Se guarda en `hub/data/local.json` y **manda sobre** lo que baje `pull.js`. Los móviles la reciben en ~30 s. "Volver a la carta de la nube" descarta lo editado. Con dos servidores, edita la carta en los dos.

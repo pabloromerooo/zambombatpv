@@ -9,7 +9,9 @@ const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'
 const arg=(k,d)=>{const i=process.argv.indexOf(k);return i>0&&process.argv[i+1]?process.argv[i+1]:d};
 const ROOT=path.resolve(__dirname,'..'),DATA=path.join(__dirname,'data'),CFG=path.join(DATA,'config.json');
 const PORT=+(arg('--port',process.env.PORT||8787));
-const cfg=()=>{try{return JSON.parse(fs.readFileSync(CFG,'utf8'))}catch{return{}}};
+const cfg0=()=>{try{return JSON.parse(fs.readFileSync(CFG,'utf8'))}catch{return{}}};
+/* la carta/objetivo editados en el panel local mandan sobre lo que baja pull.js */
+const cfg=()=>{const c=cfg0(),l=readJ(path.join(DATA,'local.json'),{});return Object.assign({},c,Array.isArray(l.menu)&&l.menu.length?{menu:l.menu}:{},typeof l.goal==='number'?{goal:l.goal}:{})};
 const CODE=()=>String(arg('--code',process.env.HUB_CODE||cfg().code||'solera'));
 const PEERS=()=>String(arg('--peers',process.env.HUB_PEERS||[].concat(cfg().peers||[]).join(','))).split(',').map(s=>s.trim()).filter(Boolean);
 const LOCAL=path.join(DATA,'local.json'),LEDGER=path.join(DATA,'ledger.json');
@@ -59,12 +61,17 @@ const server=http.createServer((req,res)=>{
       const names=new Map();const add=n=>{if(n&&!names.has(norm(n)))names.set(norm(n),n)};
       Object.values(ledger).forEach(o=>add(o.w));(cfg().bizum||[]).forEach(add);Object.keys(local.bizum).forEach(add);
       return send(res,200,JSON.stringify({event:cfg().event||'',code:CODE(),goal:cfg().goal||0,clients:cl,peers:PEERS(),self:ips().map(i=>i+':'+PORT),
-        orders:Object.values(ledger),bizum:[...names.values()].sort((a,b)=>a.localeCompare(b)).map(n=>({name:n,on:bizumOn(n)}))}));
+        menu:cfg().menu||[],menuLocal:Array.isArray(local.menu)&&local.menu.length>0,orders:Object.values(ledger),bizum:[...names.values()].sort((a,b)=>a.localeCompare(b)).map(n=>({name:n,on:bizumOn(n)}))}));
     }
     if(req.method==='POST'){
       let body='';req.on('data',d=>{body+=d;if(body.length>1e5)req.destroy()});
       return req.on('end',()=>{let j={};try{j=JSON.parse(body||'{}')}catch{}
         if(p==='/api/admin/bizum'&&j.name){const o=Object.keys(local.bizum).find(k=>norm(k)===norm(j.name))||String(j.name).trim();local.bizum[o]=!!j.on;writeJ(LOCAL,local);log('Bizum',o,j.on?'activado':'desactivado');return send(res,200,'{"ok":true}')}
+        if(p==='/api/admin/menu'){
+          if(j.restore===true){delete local.menu;delete local.goal;writeJ(LOCAL,local);log('Carta restaurada a la de la nube');return send(res,200,'{"ok":true}')}
+          const m=Array.isArray(j.menu)?j.menu.map(c=>({name:String(c.name||'').trim().slice(0,40),items:(Array.isArray(c.items)?c.items:[]).map(i=>({n:String(i.n||'').trim().slice(0,60),p:Math.round((+i.p||0)*100)/100,k:i.k==='b'?'b':'c'})).filter(i=>i.n&&i.p>=0)})).filter(c=>c.name&&c.items.length):[];
+          if(!m.length)return send(res,400,'{"error":"la carta está vacía"}');
+          local.menu=m;if(j.goal!=null)local.goal=Math.max(0,+j.goal||0);writeJ(LOCAL,local);log('Carta actualizada desde el panel ('+m.reduce((a,c)=>a+c.items.length,0)+' productos)');return send(res,200,'{"ok":true}')}
         if(p==='/api/admin/reset'&&j.confirm===true){ledger={};writeJ(LEDGER,ledger);log('Datos de la noche borrados');return send(res,200,'{"ok":true}')}
         send(res,400,'{"error":"petición no válida"}')});
     }
