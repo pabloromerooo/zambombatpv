@@ -44,11 +44,11 @@ const live=o=>!o.void;
 function stats(){
   const L=D.orders.filter(live),sum=a=>a.reduce((s,o)=>s+o.total+(o.don||0),0);
   const pays={},ws={},items={},hrs={};
-  L.forEach(o=>{const k=o.pay||'—';(pays[k]=pays[k]||{n:0,c:0}).n++;pays[k].c+=o.total+(o.don||0);
+  L.forEach(o=>{const T=o.total+(o.don||0),ad=(k,c)=>{(pays[k]=pays[k]||{n:0,c:0}).n++;pays[k].c+=c};if(o.pay==='mixto'){ad('ticket',o.tk||0);ad('efectivo',T-(o.tk||0))}else ad(o.pay||'—',T);
     const w=o.w||'?';(ws[w]=ws[w]||{n:0,c:0}).n++;ws[w].c+=o.total+(o.don||0);
     (o.items||[]).forEach(i=>{(items[i.n]=items[i.n]||{q:0,c:0}).q+=i.q;items[i.n].c+=i.q*i.p});
     const h=new Date(o.ts).getHours();hrs[h]=(hrs[h]||0)+o.total+(o.don||0)});
-  const cashPend=L.filter(o=>(o.pay==='efectivo'||o.pay==='ticket')&&!o.paid),cashDone=L.filter(o=>(o.pay==='efectivo'||o.pay==='ticket')&&o.paid);
+  const cashPend=L.filter(o=>(o.pay==='efectivo'||o.pay==='ticket'||o.pay==='mixto')&&!o.paid),cashDone=L.filter(o=>(o.pay==='efectivo'||o.pay==='ticket'||o.pay==='mixto')&&o.paid);
   return{L,tot:sum(L),don:L.reduce((s,o)=>s+(o.don||0),0),pays,ws,items,hrs,cashPend,cashDone,voided:D.orders.length-L.length};
 }
 const PN={efectivo:'Efectivo',tarjeta:'Tarjeta',bizum:'Bizum',ticket:'Tickets'};
