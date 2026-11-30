@@ -41,10 +41,11 @@ function login(msg){
   $('#go').onclick=go;$('#pin').onkeydown=e=>{if(e.key==='Enter')go()};$('#pin').focus();
 }
 const live=o=>!o.void;
+const col=o=>o.pay==='mixto'&&o.rm&&o.rm!=='efectivo'?(o.tk||0):o.total+(o.don||0);
 function stats(){
   const L=D.orders.filter(live),sum=a=>a.reduce((s,o)=>s+o.total+(o.don||0),0);
   const pays={},ws={},items={},hrs={};
-  L.forEach(o=>{const T=o.total+(o.don||0),ad=(k,c)=>{(pays[k]=pays[k]||{n:0,c:0}).n++;pays[k].c+=c};if(o.pay==='mixto'){ad('ticket',o.tk||0);ad('efectivo',T-(o.tk||0))}else ad(o.pay||'—',T);
+  L.forEach(o=>{const T=o.total+(o.don||0),ad=(k,c)=>{(pays[k]=pays[k]||{n:0,c:0}).n++;pays[k].c+=c};if(o.pay==='mixto'){ad('ticket',o.tk||0);ad(o.rm||'efectivo',T-(o.tk||0))}else ad(o.pay||'—',T);
     const w=o.w||'?';(ws[w]=ws[w]||{n:0,c:0}).n++;ws[w].c+=o.total+(o.don||0);
     (o.items||[]).forEach(i=>{(items[i.n]=items[i.n]||{q:0,c:0}).q+=i.q;items[i.n].c+=i.q*i.p});
     const h=new Date(o.ts).getHours();hrs[h]=(hrs[h]||0)+o.total+(o.don||0)});
@@ -66,8 +67,8 @@ function draw(){
     <div class="kpi g"><small>VENTAS</small><b>${eur(S.tot)}</b><span>${n} pedidos${S.voided?' · '+S.voided+' anulados':''}</span></div>
     <div class="kpi"><small>TICKET MEDIO</small><b>${n?eur(S.tot/n):'—'}</b></div>
     <div class="kpi"><small>DONATIVOS</small><b>${eur(S.don)}</b></div>
-    <div class="kpi"><small>POR COBRAR EN CAJA</small><b>${eur(S.cashPend.reduce((s,o)=>s+o.total+(o.don||0),0))}</b><span>${S.cashPend.length} tickets</span></div>
-    <div class="kpi"><small>COBRADO EN CAJA</small><b>${eur(S.cashDone.reduce((s,o)=>s+o.total+(o.don||0),0))}</b><span>${S.cashDone.length} tickets</span></div></div>
+    <div class="kpi"><small>POR COBRAR EN CAJA</small><b>${eur(S.cashPend.reduce((s,o)=>s+col(o),0))}</b><span>${S.cashPend.length} tickets</span></div>
+    <div class="kpi"><small>COBRADO EN CAJA</small><b>${eur(S.cashDone.reduce((s,o)=>s+col(o),0))}</b><span>${S.cashDone.length} tickets</span></div></div>
   ${D.goal?`<div class="card" style="margin-top:12px;padding:12px 14px"><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mut)"><span>Objetivo ${eur(D.goal)}</span><span>${Math.round(goal)}%</span></div><div style="height:10px;background:var(--s3);border-radius:5px;margin-top:8px"><div class="bar" style="width:${goal}%;height:10px;border-radius:5px"></div></div></div>`:''}
   <div class="grid2"><div><h2>FORMA DE COBRO</h2><div class="card"><table><tbody>${Object.entries(S.pays).map(([k,v])=>`<tr><td>${PN[k]||k}</td><td class="r">${v.n}</td><td class="r">${eur(v.c)}</td></tr>`).join('')||'<tr><td class="hint">Sin pedidos</td></tr>'}</tbody></table></div></div>
   <div><h2>POR CAMARERO</h2><div class="card"><table><tbody>${Object.entries(S.ws).sort((a,b)=>b[1].c-a[1].c).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v.n}</td><td class="r">${eur(v.c)}</td></tr>`).join('')||'<tr><td class="hint">Sin pedidos</td></tr>'}</tbody></table></div></div></div>

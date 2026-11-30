@@ -31,7 +31,7 @@ function track(raw,src){
   const get=id=>ledger[id];
   if(src==='barra'&&m.t==='order'&&m.o&&m.o.id){
     const x=m.o,o=ledger[x.id]||{id:x.id,void:false,num:null,paidAt:0};
-    Object.assign(o,{w:x.w||m.w||'',items:x.items||[],total:+x.total||0,don:+x.d||0,tb:x.tb||'',ts:x.ts||Date.now(),pay:x.pay||'',gv:+x.gv||0,tk:+x.tk||0,dev:m.dev||o.dev||''});
+    Object.assign(o,{w:x.w||m.w||'',items:x.items||[],total:+x.total||0,don:+x.d||0,tb:x.tb||'',ts:x.ts||Date.now(),pay:x.pay||'',gv:+x.gv||0,tk:+x.tk||0,rm:x.rm||'',dev:m.dev||o.dev||''});
     if(x.p&&!o.paid){o.paid=true;o.paidAt=o.paidAt||Date.now()}else if(!x.p&&(x.pay==='efectivo'||x.pay==='ticket'||x.pay==='mixto')&&o.paid===undefined)o.paid=false;
     if(o.paid===undefined)o.paid=!!x.p;
     ledger[x.id]=o;saveLedger();
