@@ -19,5 +19,9 @@ const H=t=>({apikey:KEY,'Content-Type':'application/json',...(t?{Authorization:'
   rows.forEach(x=>{let c=idx.get(x.category);if(!c){c={name:x.category,items:[]};idx.set(x.category,c);menu.push(c)}c.items.push({n:x.name,p:Number(x.price),k:x.station==='barra'?'b':'c'})});
   fs.mkdirSync(path.join(__dirname,'data'),{recursive:true});
   fs.writeFileSync(path.join(__dirname,'data','config.json'),JSON.stringify({menu,goal:Number(S.goal)||0,event:S.event_name||'',code:S.access_code||'',bizum},null,2));
+  /* la carta de la nube sustituye a la editada en el panel local (usa --conservar para mantenerla) */
+  let borrada=false;
+  if(!process.argv.includes('--conservar')){try{const f=path.join(__dirname,'data','local.json'),l=JSON.parse(fs.readFileSync(f,'utf8'));if(l.menu||l.goal!=null){delete l.menu;delete l.goal;fs.writeFileSync(f,JSON.stringify(l,null,2));borrada=true}}catch{}}
   console.log(`✔ Guardado: ${rows.length} productos · objetivo ${S.goal||0} € · código ${S.access_code||'(sin código)'} · Bizum: ${bizum.length?bizum.join(', '):'nadie'}`);
+  if(borrada)console.log('✔ La carta editada en el panel local se ha sustituido por la de la nube. Si el servidor está encendido, los móviles la recibirán en ~30 s.');
 })().catch(e=>{console.log('Error:',e.message);process.exit(1)});
