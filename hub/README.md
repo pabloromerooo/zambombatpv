@@ -66,3 +66,6 @@ Limitaciones: el resumen solo incluye lo que el servidor ha visto desde que arra
 En `/admin` → **Carta y precios** puedes cambiar nombres, precios, barra/cocina, añadir o borrar productos y categorías, y el objetivo. Se guarda en `hub/data/local.json` y **manda sobre** lo que baje `pull.js`. Los móviles la reciben en ~30 s. "Volver a la carta de la nube" descarta lo editado. Con dos servidores, edita la carta en los dos.
 
 Para **traer la carta de la nube** (la que editas en https://solera.voldenstudio.com/admin) al servidor: con internet, en `hub/`, `node pull.js correo contraseña`. Sustituye la carta editada en el panel local (con `--conservar` al final se mantiene). No hace falta reiniciar el servidor.
+
+## Enlace para camareros de prueba (sin cuenta)
+`https://solera.voldenstudio.com/?camarero` → pide solo el nombre y entra como camarero (solo barra; no puede abrir cocina, caja ni admin). Los pedidos no llegan a cocina/caja ni a la nube: es para probar el manejo. La carta sale de `menu.json` del repositorio; `node pull.js` la actualiza (luego `git add menu.json && git commit && git push`).

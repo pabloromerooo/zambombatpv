@@ -792,8 +792,22 @@ function showHubLogin(){
     }catch{err.textContent='No se encuentra el servidor';go.disabled=false;go.textContent='Entrar'}
   };
 }
+/* enlace para camareros de prueba (?camarero): solo nombre, sin cuenta; solo puede usar la barra */
+function showTestLogin(){
+  $('#app').innerHTML=`<div class="picker"><div class="logo">${BRAND}</div><div class="by">TPV · BY VØLDEN · PRUEBA</div>
+    <form id="tf" novalidate><label>TU NOMBRE</label><input name="name" maxlength="14" autocomplete="given-name" placeholder="Ej. Ana">
+    <div class="st bad" id="terr" style="margin:10px 0 0;min-height:20px"></div><button class="btn pri full" id="tgo" style="height:56px;font-size:16px">Entrar como camarero</button></form>
+    <p class="hint" style="text-align:center;margin-top:14px">Modo de prueba: puedes probar la barra y los cobros. Los pedidos no llegan a cocina ni a caja.</p></div>`;
+  $('#tf').onsubmit=e=>{e.preventDefault();const name=e.target.name.value.trim();
+    if(name.length<2){$('#terr').textContent='Escribe tu nombre';return}
+    const uid='local-'+name.toLowerCase().replace(/\W+/g,'-');
+    if(store.get('zmb.uid','')!==uid){store.set('zmb.uid',uid);store.set('zmb.w',name.slice(0,14));store.set('zmb.cart',{})}
+    saveSess({at:'',rt:'',exp:Date.now()+3e11,uid,name,email:'',role:'camarero',ver:Date.now(),local:true,test:true,bizum:true});
+    store.set('zmb.role','barra');history.replaceState(null,'',location.pathname);location.hash='barra';location.reload()};
+}
 function showLogin(){
   if(window.HUB)return showHubLogin();
+  if(new URLSearchParams(location.search).has('camarero'))return showTestLogin();
   const flash=store.get('zmb.flash','');store.set('zmb.flash','');
   $('#app').innerHTML=`<div class="picker">
     <div class="logo">${BRAND}</div><div class="by">TPV · BY VØLDEN</div>
@@ -900,8 +914,8 @@ async function startBar(){
 /* carta en la nube: se descarga cuando hay internet y se guarda en el móvil */
 async function syncHub(){
   try{
-    const c=await (await fetch('/api/config',{cache:'no-store'})).json();
-    try{const inf=await (await fetch('/api/info',{cache:'no-store'})).json();if(Array.isArray(inf.peers))store.set('zmb.hubpeers',inf.peers)}catch{}
+    const c=await (await fetch(window.HUB?'/api/config':'menu.json',{cache:'no-store'})).json();
+    if(window.HUB)try{const inf=await (await fetch('/api/info',{cache:'no-store'})).json();if(Array.isArray(inf.peers))store.set('zmb.hubpeers',inf.peers)}catch{}
     if(c.goal!=null)store.set('zmb.goal',Number(c.goal)||0);if(c.event!=null)store.set('zmb.event',c.event||'');
     if(Array.isArray(c.menu)&&c.menu.length&&JSON.stringify(c.menu)!==JSON.stringify(MENU)){
       MENU=c.menu;store.set('zmb.menu',MENU);if(curCat>=MENU.length)curCat=0;

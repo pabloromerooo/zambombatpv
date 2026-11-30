@@ -1,0 +1,141 @@
+{
+ "menu": [
+  {
+   "name": "Bebidas",
+   "items": [
+    {
+     "n": "Agua",
+     "p": 1.5,
+     "k": "b"
+    },
+    {
+     "n": "Refresco",
+     "p": 1.5,
+     "k": "b"
+    },
+    {
+     "n": "Cerveza",
+     "p": 1.5,
+     "k": "b"
+    },
+    {
+     "n": "Copa de Vino",
+     "p": 2,
+     "k": "b"
+    },
+    {
+     "n": "Anís",
+     "p": 2,
+     "k": "b"
+    },
+    {
+     "n": "1/2 Botella",
+     "p": 8,
+     "k": "b"
+    },
+    {
+     "n": "Copa Croft Twist",
+     "p": 4,
+     "k": "b"
+    },
+    {
+     "n": "Botella Croft Twist",
+     "p": 13,
+     "k": "b"
+    }
+   ]
+  },
+  {
+   "name": "Comida",
+   "items": [
+    {
+     "n": "Berza Jerezana/Menudo",
+     "p": 4,
+     "k": "c"
+    },
+    {
+     "n": "Carrillada",
+     "p": 5,
+     "k": "c"
+    },
+    {
+     "n": "Papas Aliñá",
+     "p": 3,
+     "k": "c"
+    },
+    {
+     "n": "Montadito",
+     "p": 3,
+     "k": "c"
+    },
+    {
+     "n": "Serranito",
+     "p": 4,
+     "k": "c"
+    },
+    {
+     "n": "Pinchito de Pollo",
+     "p": 3,
+     "k": "c"
+    },
+    {
+     "n": "Hamburguesa con queso",
+     "p": 3.5,
+     "k": "c"
+    },
+    {
+     "n": "Perrito Caliente",
+     "p": 2.5,
+     "k": "c"
+    },
+    {
+     "n": "Paquete de papas",
+     "p": 2,
+     "k": "c"
+    },
+    {
+     "n": "Cartucho de chicharrones",
+     "p": 4,
+     "k": "c"
+    },
+    {
+     "n": "Cartucho de queso",
+     "p": 4,
+     "k": "c"
+    }
+   ]
+  },
+  {
+   "name": "Dulces",
+   "items": [
+    {
+     "n": "Café",
+     "p": 1.5,
+     "k": "c"
+    },
+    {
+     "n": "Carmelitas",
+     "p": 1.5,
+     "k": "c"
+    },
+    {
+     "n": "Promo Anís+Dulce",
+     "p": 2,
+     "k": "c"
+    },
+    {
+     "n": "Pestiños",
+     "p": 5,
+     "k": "c"
+    },
+    {
+     "n": "Bolsa de chuches",
+     "p": 1.5,
+     "k": "c"
+    }
+   ]
+  }
+ ],
+ "goal": 0,
+ "event": "Zambomba Parroquia San Marcos Jerez"
+}
