@@ -35,7 +35,7 @@ async function api(p,body){
 }
 function login(msg){
   clearInterval(timer);
-  $('#app').innerHTML=`<div class="login"><h1>Panel local</h1><p class="hint">Escribe el PIN del administrador.<br>Sale en la ventana donde arrancaste el servidor.</p>
+  $('#app').innerHTML=`<div class="login"><img src="/volden-logo.png" alt="Vølden Spark Studio" style="height:26px;margin-bottom:16px"><h1>Panel local</h1><p class="hint">Escribe el PIN del administrador.<br>Sale en la ventana donde arrancaste el servidor.</p>
     <input id="pin" inputmode="text" autocomplete="off" placeholder="PIN"><div class="err">${esc(msg||'')}</div><button class="btn" id="go" style="width:100%">Entrar</button></div>`;
   const go=async()=>{PIN=$('#pin').value.trim();try{await api('/api/admin/state');sessionStorage.setItem('zmb.pin',PIN);start()}catch(e){login(e.message==='PIN'?'PIN incorrecto':'No se puede conectar con el servidor')}};
   $('#go').onclick=go;$('#pin').onkeydown=e=>{if(e.key==='Enter')go()};$('#pin').focus();
@@ -77,7 +77,7 @@ function draw(){
   <h2>BIZUM POR CAMARERO</h2><div class="card"><table><tbody>${D.bizum.map(b=>`<tr><td>${esc(b.name)}</td><td class="r"><label class="sw"><input type="checkbox" data-bz="${esc(b.name)}" ${b.on?'checked':''}>${b.on?'Sí':'No'}</label></td></tr>`).join('')||'<tr><td class="hint">Todavía no hay camareros. Añade uno abajo o espera a que hagan su primer pedido.</td></tr>'}</tbody></table></div>
   <div class="add"><input id="newbz" placeholder="Añadir camarero con Bizum (nombre tal como lo escribe al entrar)"><button class="btn" id="addbz">Añadir</button></div>
   <p class="hint">Los cambios llegan al móvil del camarero en menos de un minuto. Si usas dos servidores, haz el cambio en los dos.</p>
-  <h2>NUEVA NOCHE</h2><button class="btn red" id="reset">Borrar los datos de este servidor</button>`;
+  <h2>NUEVA NOCHE</h2><button class="btn red" id="reset">Borrar los datos de este servidor</button><img src="/volden-logo.png" alt="Vølden Spark Studio" style="display:block;height:26px;margin:36px auto 0;opacity:.85">`;
   $('#menuHold').replaceWith(MB);if(!ME)loadMenu();
   window.scrollTo(0,y);
   $('#csv').onclick=csv;

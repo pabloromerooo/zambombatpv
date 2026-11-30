@@ -47,6 +47,7 @@ td select{height:38px;width:auto}
 .tag{font-size:12px;color:var(--mut)}
 .login{max-width:400px;margin:0 auto;padding:12vh 20px 40px}
 .login .brand{font-size:56px;margin-bottom:6px}
+.login .vl{display:block;height:22px;margin:14px 0 0}
 .login .by{font-size:11.5px;letter-spacing:.26em;color:var(--gold);font-weight:600;padding-bottom:22px;margin-bottom:22px;border-bottom:1px solid var(--line2)}
 label{display:block;font-size:10.5px;font-weight:600;letter-spacing:.14em;color:var(--mut);margin:14px 0 5px}
 .err{color:var(--red);font-size:14px;min-height:20px;margin-top:10px}
@@ -96,7 +97,7 @@ function logout(){try{localStorage.removeItem(SESS_KEY)}catch{}S=null;showLogin(
 
 /* ---------- login ---------- */
 function showLogin(msg=''){
-  $('#app').innerHTML=`<div class="login"><div class="brand">Solera</div><div class="by">ADMINISTRACIÓN · BY VØLDEN</div>
+  $('#app').innerHTML=`<div class="login"><div class="brand">Solera</div><div class="by">ADMINISTRACIÓN<img class="vl" src="volden-logo.png" alt="Vølden Spark Studio"></div>
     <form id="f"><label>CORREO</label><input type="email" name="email" autocomplete="email" autocapitalize="off">
     <label>CONTRASEÑA</label><input type="password" name="password" autocomplete="current-password">
     <div class="err" id="err">${esc(msg)}</div><button class="btn pri" style="width:100%;height:48px;margin-top:8px">Entrar</button></form></div>`;

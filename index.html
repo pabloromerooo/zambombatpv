@@ -39,6 +39,7 @@ h3{margin:20px 0 8px;font-size:11px;color:var(--mut);letter-spacing:.16em;font-w
 /* selector de modo */
 .picker{min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:28px;max-width:560px;margin:0 auto}
 .picker .logo{font-family:var(--serif);font-size:64px;font-weight:500;letter-spacing:-.01em;line-height:1;margin:0 0 10px}
+.picker .vl{display:block;height:22px;margin:14px 0 0;opacity:.95}
 .picker .by{font-size:11.5px;letter-spacing:.26em;color:var(--gold);font-weight:600;padding-bottom:22px;margin-bottom:22px;border-bottom:1px solid var(--line2)}
 .pbtn{display:flex;align-items:center;gap:18px;padding:22px 22px;border-radius:20px;background:var(--s1);border:1px solid var(--line2);text-align:left;transition:transform .15s var(--ease),border-color .2s}
 .pbtn:active{transform:scale(.98);border-color:var(--gold)}
@@ -766,7 +767,7 @@ function showHubLogin(){
   const flash=store.get('zmb.flash','');store.set('zmb.flash','');
   const qc=new URLSearchParams(location.search).get('c')||'';
   $('#app').innerHTML=`<div class="picker">
-    <div class="logo">${BRAND}</div><div class="by">TPV · SERVIDOR LOCAL</div>
+    <div class="logo">${BRAND}</div><div class="by">TPV · SERVIDOR LOCAL<img class="vl" src="volden-logo.png" alt="Vølden Spark Studio"></div>
     <form id="lf" novalidate>
       <label>NOMBRE</label><input name="name" autocomplete="name" maxlength="40" placeholder="Tu nombre">
       <label>SOY</label><div class="seg"><button type="button" class="sel" data-rl="camarero">Camarero</button><button type="button" data-rl="cocina">Cocina</button><button type="button" data-rl="caja">Caja</button></div>
@@ -794,7 +795,7 @@ function showHubLogin(){
 }
 /* enlace para camareros de prueba (?camarero): solo nombre, sin cuenta; solo puede usar la barra */
 function showTestLogin(){
-  $('#app').innerHTML=`<div class="picker"><div class="logo">${BRAND}</div><div class="by">TPV · BY VØLDEN · PRUEBA</div>
+  $('#app').innerHTML=`<div class="picker"><div class="logo">${BRAND}</div><div class="by">TPV · PRUEBA<img class="vl" src="volden-logo.png" alt="Vølden Spark Studio"></div>
     <form id="tf" novalidate><label>TU NOMBRE</label><input name="name" maxlength="14" autocomplete="given-name" placeholder="Ej. Ana">
     <div class="st bad" id="terr" style="margin:10px 0 0;min-height:20px"></div><button class="btn pri full" id="tgo" style="height:56px;font-size:16px">Entrar como camarero</button></form>
     <p class="hint" style="text-align:center;margin-top:14px">Modo de prueba: puedes probar la barra y los cobros. Los pedidos no llegan a cocina ni a caja.</p></div>`;
@@ -810,7 +811,7 @@ function showLogin(){
   if(new URLSearchParams(location.search).has('camarero'))return showTestLogin();
   const flash=store.get('zmb.flash','');store.set('zmb.flash','');
   $('#app').innerHTML=`<div class="picker">
-    <div class="logo">${BRAND}</div><div class="by">TPV · BY VØLDEN</div>
+    <div class="logo">${BRAND}</div><div class="by">TPV<img class="vl" src="volden-logo.png" alt="Vølden Spark Studio"></div>
     <div class="tabs"><button class="tab sel" data-m="in" type="button">Entrar</button><button class="tab" data-m="up" type="button">Crear cuenta</button></div>
     <form id="lf" novalidate>
       <div data-up hidden><label>NOMBRE</label><input name="name" autocomplete="name" maxlength="40" placeholder="Tu nombre"></div>
@@ -850,7 +851,7 @@ function showLogin(){
    ===================================================================== */
 function showPicker(allowed=['barra','cocina','caja']){
   $('#app').innerHTML=`<div class="picker">
-    <div class="logo">${BRAND}</div><div class="by">TPV · BY VØLDEN</div>
+    <div class="logo">${BRAND}</div><div class="by">TPV<img class="vl" src="volden-logo.png" alt="Vølden Spark Studio"></div>
     ${whoLine()}<p class="hint" style="margin-top:0">¿Qué hará este dispositivo?</p>
     ${allowed.includes('barra')?`<button class="pbtn" data-r="barra"><span class="pi">${ICON.glass}</span><span><strong>BARRA</strong><small>Móvil del camarero: toma y envía pedidos</small></span></button>`:''}
     ${allowed.includes('cocina')?`<button class="pbtn" data-r="cocina"><span class="pi">${ICON.flame}</span><span><strong>COCINA</strong><small>Tablet: recibe y gestiona las comandas</small></span></button>`:''}
