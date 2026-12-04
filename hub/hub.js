@@ -35,7 +35,8 @@ function track(raw,src){
     if(x.p&&!o.paid){o.paid=true;o.paidAt=o.paidAt||Date.now()}else if(!x.p&&(x.pay==='efectivo'||x.pay==='ticket'||x.pay==='mixto')&&o.paid===undefined)o.paid=false;
     if(o.paid===undefined)o.paid=!!x.p;
     ledger[x.id]=o;saveLedger();
-  }else if(src==='cocina'){
+  }else if(src==='barra'&&m.t==='name'&&m.id){const o=get(m.id);if(o){o.tb=String(m.tb||'').slice(0,20);saveLedger()}}
+  else if(src==='cocina'){
     const tup=m.t==='pong'?(m.st||[]).map(a=>({id:a[0],num:a[1],st:a[2]})):(m.id?[{id:m.id,num:m.num,st:m.st}]:[]);
     tup.forEach(a=>{const o=get(a.id);if(!o)return;if(a.num!=null)o.num=a.num;if(a.st==='void')o.void=true;ledger[a.id]=o});if(tup.length)saveLedger();
   }else if(src==='caja'&&m.t==='cash'&&m.id){const o=get(m.id);if(o){o.paid=!!m.paid;o.paidAt=m.paid?(m.pt||Date.now()):0;o.by=m.paid?(m.by||''):'';saveLedger()}}

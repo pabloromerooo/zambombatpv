@@ -199,6 +199,15 @@ details{margin-top:14px}summary{color:var(--mut);font-size:13px;padding:8px 0;cu
 .qa button{height:68px;border-radius:18px;font-size:24px;font-weight:750;background:var(--s2)}
 .chg{background:var(--bg);border:1px solid var(--line2);border-radius:18px;padding:14px;margin:14px 0;font-size:15px;display:flex;flex-direction:column;justify-content:center}
 .chg b{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:44px;font-weight:800;letter-spacing:-.02em}
+.hl{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--s2);border:1px solid var(--line2);border-radius:18px;padding:14px 14px;margin-bottom:10px;color:var(--tx)}
+.hl .a{flex:1;min-width:0}.hl .a b{display:block;font-size:19px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hl .a small{color:var(--mut);font-size:13.5px}
+.hl .bd{flex:none;padding:7px 12px;border-radius:12px;font-size:14px;font-weight:700;background:rgba(63,191,139,.16);color:var(--ok)}.hl .bd.f{background:#b8402c;color:#fff}.hl .bd.v{background:var(--s3);color:var(--mut)}
+.hl.fin{opacity:.7}
+.tv-rec{background:#faf6ef;color:#2a2420;border-radius:14px;padding:16px 14px;margin:10px 0}.tv-rec h3{margin:0;text-align:center;font-size:19px;letter-spacing:.04em;color:#2a2420}.tv-rec .sub{text-align:center;font-size:13px;color:#6b6259;margin:2px 0 10px}
+.tv-rec hr{border:0;border-top:1.5px dashed #b9b0a4;margin:10px 0}.tv-miss{background:#ffe6d6;color:#a33a1c;border-radius:10px;padding:10px;text-align:center;font-weight:650;font-size:15px;margin-bottom:8px}.tv-miss.ok{background:#dcefd9;color:#2d6b33}
+.tv-l{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #e3dccf}.tv-l:last-child{border:0}.tv-l .nm{flex:1;font-size:17px;font-weight:600}.tv-l .nm small{display:block;font-weight:500;color:#8a6a3a;font-size:12.5px}
+.tv-l .c{min-width:62px;height:46px;border-radius:12px;background:#ece4d6;border:0;color:#2a2420;font-size:20px;font-weight:700}.tv-l .c.on{background:#cfe6c9;color:#2d6b33}.tv-l .mn{width:42px;height:42px;border-radius:50%;background:#ece4d6;border:0;color:#2a2420;font-size:22px}
+.tv-kv{display:flex;justify-content:space-between;font-size:15px;padding:2px 0;color:#4a423b}.tv-kv.t{font-size:26px;font-weight:800;color:#2a2420;padding:6px 0}
 .oc{background:var(--s2);border:1px solid var(--line2);border-radius:22px;padding:14px 14px 12px;margin-bottom:12px}
 .oc.fin{opacity:.5}
 .och .n{font-size:24px;font-weight:800;letter-spacing:-.02em}.och .tt{font-size:19px;font-weight:750}
@@ -286,6 +295,12 @@ details{margin-top:14px}summary{color:var(--mut);font-size:13px;padding:8px 0;cu
 .ctags{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px 0}.ctags span{padding:6px 12px;border-radius:9px;font-weight:800;font-size:16px;letter-spacing:.04em}
 .ctb{background:#fff;color:#111}.crush{background:var(--red);color:#fff;animation:blink 1s infinite}.cgo{background:rgba(242,163,58,.2);color:var(--amb)}
 .grp{padding:14px 18px 0;font-size:12px;font-weight:800;letter-spacing:.2em;color:var(--gold)}
+.li .kl{display:flex;align-items:center;gap:12px;cursor:pointer;padding:6px 0;-webkit-tap-highlight-color:transparent}
+.li .kl .kq{flex:none;min-width:3.4ch;text-align:center;padding:4px 8px;border-radius:12px;background:var(--s3);border:1px solid var(--line2);color:var(--gold);font-size:26px;font-weight:700}
+.li .kl .kn{flex:1}.li .kl .km{flex:none;width:46px;height:46px;border-radius:13px;background:var(--s2);border:1px solid var(--line2);color:var(--mut);font-size:26px;line-height:1}
+.li .kl.dn .kn{text-decoration:line-through;color:var(--mut)}.li .kl.dn .kq{background:var(--ok);color:var(--okd);border-color:var(--ok)}
+.kleft{padding:0 18px;margin-top:-2px;font-size:15px;font-weight:700;letter-spacing:.1em;color:var(--amb)}.kleft.ok{color:var(--ok)}
+.done.rdy{box-shadow:inset 0 0 0 3px rgba(255,255,255,.35)}
 .li .nt{display:block;font-size:19px;font-weight:600;color:var(--amb);margin-top:3px;letter-spacing:0}
 .gob{height:64px;background:rgba(242,163,58,.16);color:var(--amb);font-size:17px;font-weight:800;letter-spacing:.1em;border-top:1px solid rgba(242,163,58,.4)}
 .done+.done{border-top:2px solid var(--bg)}
@@ -1069,7 +1084,7 @@ function askPay(total,onPick){
   [1,2].forEach(x=>{if(!opts.includes(x))opts.push(x)});
   const lab=(d,i)=>d===0?'Nada':(i<3&&(R(total+d)===r1||R(total+d)===r5)&&d!==1&&d!==2?`Redondear a ${eur(total+d)}`:`+${eur(d).replace(/,00/,'')}`);
   const m=modal(`<h2>Cobrar</h2><div class="paytot" data-t>${eur(total)}</div>
-    <input class="ninp" data-tb maxlength="14" placeholder="Mesa o nombre (opcional)" style="margin-bottom:6px">
+    <input class="ninp" data-tb maxlength="20" placeholder="Nombre del cliente (opcional)" style="margin-bottom:6px">
     <label>DONATIVO (opcional)</label><div class="nchips" data-d>${opts.map((d,i)=>`<button class="nchip ${d===0?'sel':''}" data-v="${d}">${lab(d,i)}</button>`).join('')}</div>
     <div class="payg" style="grid-template-columns:repeat(${Object.keys(PAYS).filter(k=>k!=='bizum'||bizumOK()).length},1fr)">${Object.entries(PAYS).filter(([k])=>k!=='bizum'||bizumOK()).map(([k,[l,ic]])=>`<button class="payb ${k}" data-p="${k}"><i>${ic}</i>${l}</button>`).join('')}</div>`);
   const tbv=()=>$('[data-tb]',m)?$('[data-tb]',m).value.trim():'';let tbs='';
@@ -1135,8 +1150,9 @@ function transmit(o){
   Net.send({t:'order',dev:DEV,w:o.w,o:orderMsg(o)});
   if(o.st==='queued'&&barAlive()){o.st='sent';DB.put(o)}
 }
-function applyStatus(id,num,st,go,sd,deny){
+function applyStatus(id,num,st,go,sd,deny,mk){
   const o=byId.get(id);if(!o)return;let ch=false;
+  if(Array.isArray(mk)&&JSON.stringify(mk)!==JSON.stringify(o.mk||null)){o.mk=mk;ch=true}
   if(num!=null&&o.num!==num){o.num=num;ch=true}
   if(o.st==='void'){if(st==='void'&&o.vp){o.vp=false;ch=true;if(viaCaja(o.pay))Net.send({t:'cvoid',id:o.id})}
     else if(deny&&o.vp){o.st='acked';o.vp=false;ch=true;toast(`No se puede anular #${pad(o.num||0)}: cocina ya lo prepara`,{kind:'bad',ms:5000});buzz([80,40,80])}
@@ -1177,11 +1193,11 @@ function bHandle(m){
   if(m&&m.src==='caja')return bCaja(m);
   if(!m||m.src!=='cocina')return;if(m.to&&m.to!==DEV)return;
   kLast=Date.now();
-  if(m.t==='ack'||m.t==='status')applyStatus(m.id,m.num,m.st,m.go,m.sd,m.deny);
+  if(m.t==='ack'||m.t==='status')applyStatus(m.id,m.num,m.st,m.go,m.sd,m.deny,m.mk);
   else if(m.t==='msg'){if(m.txt&&m.mid!==bHandle.lastMid){bHandle.lastMid=m.mid;showAlert(m.txt)}}
   else if(m.t==='sold')setSold(m.list);
   else if(m.t==='pong'){
-    const known=new Set();(m.st||[]).forEach(([id,num,st,go,sd])=>{known.add(id);applyStatus(id,num,st,go,sd)});
+    const known=new Set();(m.st||[]).forEach(([id,num,st,go,sd,mk])=>{known.add(id);applyStatus(id,num,st,go,sd,undefined,mk)});
     orders.filter(o=>(o.st==='queued'||o.st==='sent')&&!known.has(o.id)).forEach(transmit);
     orders.filter(o=>o.st==='void'&&o.vp).forEach(o=>Net.send({t:'cancel',dev:DEV,id:o.id}));
     orders.filter(o=>o.rush&&o.st!=='done'&&o.st!=='void'&&!o.go).forEach(o=>Net.send({t:'rush',dev:DEV,id:o.id}));
@@ -1255,31 +1271,57 @@ function barDrinks(tab='pen'){
   $('[data-ped]',m).onclick=()=>{m.close();barHistory()};
   return m;
 }
-function barHistory(filter='act'){
+const missing=o=>o.st==='void'?0:o.items.reduce((n,it,i)=>n+(itemDone(o,i)?0:Math.max(0,it.q-givenOf(o,i))),0);
+const payLabel=o=>o.pay==='mixto'?'Tickets + '+(PAYS[o.rm||'efectivo']||PAYS.efectivo)[0]:(PAYN(o.pay)||[o.pay||'—'])[0];
+const hhmm=ts=>new Date(ts).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+function setName(o,v){v=String(v||'').trim().slice(0,20);if(v===(o.tb||''))return;o.tb=v;DB.put(o);Net.send({t:'name',dev:DEV,id:o.id,tb:v})}
+function barHistory(filter='act',q=''){
   $$('.ovl[data-hist]').forEach(x=>x.remove());
-  const list=orders.slice(-80).reverse().filter(o=>filter==='all'||isActive(o));
-  const stl=o=>o.st==='void'?['ANULADO','x']:o.st==='done'?['✔ LISTO','d']:o.go?['🔥 MARCHANDO','k']:(o.st==='acked'||o.st==='hand')?['EN COCINA','k']:['EN COLA','q'];
-  const rows=list.map(o=>{const s=stl(o),fin=!isActive(o),vd=o.st==='void';
-    const part=!vd&&o.sd&&Object.keys(o.sd).length&&o.st!=='done'?`<div class="hint" style="margin:0 0 6px;font-size:12.5px">${Object.keys(o.sd).map(k=>KLAB[k]+' ✔').join(' · ')}</div>`:'';
-    return `<div class="oc ${fin?'fin':''}" data-o="${o.id}"><div class="och"><span class="n">${o.num!=null?'#'+pad(o.num):'···'}</span>${o.tb?`<span class="tbtag">${esc(o.tb)}</span>`:''}<span class="s ${s[1]}" style="font-size:11px;font-weight:700;letter-spacing:.08em">${s[0]}</span><span class="tt">${eur(o.total+(o.don||0))}</span></div>${part}
-      ${o.items.map((it,i)=>{const g=givenOf(o,i);return `<div class="gl ${g>=it.q?'all':''}"><span class="gn">${esc(it.n)}${it.q>1?` <small style="color:var(--mut)">${g}/${it.q}</small>`:''}${it.x?`<br><small style="color:var(--gold)">✎ ${esc(it.x)}</small>`:''}</span><span class="chips">${vd?'':Array.from({length:it.q},(_,k)=>`<button class="chip ${k<g?'on':''}" data-i="${i}" data-k="${k}">✓</button>`).join('')}</span></div>`}).join('')}
-      <div class="ofoot">${o.paid&&PAYN(o.pay)?`<span>${PAYN(o.pay)[1]} ${PAYN(o.pay)[0]}${o.don?' · don. '+eur(o.don):''}</span>`:(o.pay==='mixto'?`<span>🎟️ ${eur(o.tk||0)} + ${(PAYS[o.rm||'efectivo']||PAYS.efectivo)[1]} ${eur(mixRest(o))} · en caja</span>`:o.pay==='ticket'?`<span>🎟️ Tickets · en caja</span>`:o.pay==='efectivo'?`<span>💶 Efectivo · en caja${o.gv?' · vuelta '+eur(Math.max(0,R2(o.gv-cashOf(o)))):''}</span>`:'<span></span>')}<span style="flex:1"></span>
-        ${vd?(o.vp?'<span>anulando…</span>':''):`${canCancel(o)?'<button class="btn" data-edit>Editar</button><button class="btn red" data-void>Anular</button>':''}${o.st!=='done'&&!o.go&&['sent','acked','hand'].includes(o.st)&&!o.rush?'<button class="btn" data-rush>⚡ Prisa</button>':''}${fullyGiven(o)?'':'<button class="btn" data-all>Todo entregado</button>'}`}</div></div>`}).join('');
-  const m=modal(`<h2>Mis pedidos</h2><div class="seg" style="margin-bottom:6px"><button class="${filter==='act'?'sel':''}" data-f="act">Activos</button><button class="${filter==='all'?'sel':''}" data-f="all">Todos</button></div>
-    ${rows||`<p class="hint">${filter==='act'?'No tienes pedidos activos.':'Todavía no hay pedidos.'}</p>`}`,'wide');
+  const all=orders.slice(-150).reverse(),pend=all.filter(isActive);
+  const m=modal(`<h2>Historial</h2><p class="hint" style="margin-top:0">Toca una cuenta (por el nombre del cliente) para ver qué falta por servir.</p>
+    <div class="seg" style="margin-bottom:8px"><button class="${filter==='act'?'sel':''}" data-f="act">Pendientes (${pend.length})</button><button class="${filter==='all'?'sel':''}" data-f="all">Todas</button></div>
+    <input class="ninp" data-q placeholder="Buscar por nombre" value="${esc(q)}" style="margin-bottom:10px"><div data-list></div>
+    <button class="btn pri full" data-close style="height:56px;margin-top:6px">Cerrar</button>`,'wide');
   m.dataset.hist='1';
-  const redo=()=>{const y=$('.sheet',m).scrollTop;const n=barHistory(filter);const sh=$('.sheet',n);if(sh)sh.scrollTop=y};
-  const oo=b=>byId.get(b.closest('.oc').dataset.o);
-  $$('[data-f]',m).forEach(b=>b.onclick=()=>barHistory(b.dataset.f));
-  $$('.chip',m).forEach(b=>b.onclick=()=>{
-    const o=oo(b),i=+b.dataset.i,k=+b.dataset.k;if(!o.g)o.g=o.items.map(()=>0);
-    o.g[i]=o.g[i]>k?k:k+1;DB.put(o);buzz(15);redo();
-  });
-  $$('[data-all]',m).forEach(b=>b.onclick=()=>{const o=oo(b);o.g=o.items.map(i=>i.q);DB.put(o);buzz(25);redo()});
-  $$('[data-void]',m).forEach(b=>b.onclick=()=>{const o=oo(b);confirmBox(`Se anulará el pedido #${pad(o.num||0)} (${eur(o.total)}). Si ya has cobrado, devuelve el dinero.`,'ANULAR',()=>{cancelOrder(o,false);barHistory(filter)})});
-  $$('[data-edit]',m).forEach(b=>b.onclick=()=>{const o=oo(b);confirmBox('Se anula este pedido y sus productos vuelven al carrito para corregirlos. El cobro habrá que repetirlo.','EDITAR',()=>{cancelOrder(o,true);const x=$('.ovl[data-hist]');if(x)x.remove()})});
-  $$('[data-rush]',m).forEach(b=>b.onclick=()=>{const o=oo(b);o.rush=Date.now();DB.put(o);Net.send({t:'rush',dev:DEV,id:o.id});toast('⚡ Cocina avisada: prisa',{kind:'ok'});buzz(40);redo()});
+  const draw=()=>{
+    const ql=$('[data-q]',m).value.trim().toLowerCase(),base=filter==='all'?all:pend;
+    const list=ql?base.filter(o=>(o.tb||'').toLowerCase().includes(ql)||String(o.num||'')===ql.replace(/^#/,'').replace(/^0+/,'')):base;
+    $('[data-list]',m).innerHTML=list.map(o=>{const f=missing(o),vd=o.st==='void';
+      return `<button class="hl ${isActive(o)?'':'fin'}" data-o="${o.id}"><span class="a"><b>${esc(o.tb||'Sin nombre')} · ${eur(o.total+(o.don||0))}</b><small>${o.num!=null?'#'+pad(o.num)+' · ':''}${hhmm(o.ts)} · ${esc(payLabel(o))}</small></span><span class="bd ${vd?'v':f?'f':''}">${vd?'Anulado':f?'Faltan '+f:'✓ Servido'}</span></button>`}).join('')||`<p class="hint">${filter==='act'?'No tienes pedidos pendientes.':'Todavía no hay pedidos.'}</p>`;
+    $$('.hl',m).forEach(b=>b.onclick=()=>ticketView(b.dataset.o,filter,$('[data-q]',m).value));
+  };
+  $$('[data-f]',m).forEach(b=>b.onclick=()=>barHistory(b.dataset.f,$('[data-q]',m).value));
+  $('[data-q]',m).oninput=draw;$('[data-close]',m).onclick=m.close;draw();
   return m;
+}
+function ticketView(id,filter='act',q=''){
+  const o=byId.get(id);if(!o)return barHistory(filter,q);
+  $$('.ovl[data-hist]').forEach(x=>x.remove());
+  const vd=o.st==='void',f=missing(o),again=()=>ticketView(id,filter,q);
+  const lack=o.items.map((it,i)=>itemDone(o,i)?'':`${Math.max(0,it.q-givenOf(o,i))} ${esc(it.n)}`).filter(Boolean).join(', ');
+  const d=new Date(o.ts),T=R2(o.total+(o.don||0));
+  const lines=o.items.map((it,i)=>{const g=itemDone(o,i)?it.q:givenOf(o,i),kit=!isDrink(it)&&o.st!=='done'&&o.mk&&o.go?`<small>🔥 cocina ${o.mk[i]||0}/${it.q}</small>`:'';
+    return `<div class="tv-l"><button class="mn" data-m="${i}" ${vd||g<=0?'disabled':''}>−</button><button class="c ${g>=it.q?'on':''}" data-p="${i}" ${vd?'disabled':''}>${g}/${it.q}</button><span class="nm">${esc(it.n)}${it.x?`<small>✎ ${esc(it.x)}</small>`:''}${kit}</span><span>${eur(it.p*it.q)}</span></div>`}).join('');
+  const pay=o.pay==='mixto'?`<div class="tv-kv"><span>Pago</span><span>Tickets + ${esc((PAYS[o.rm||'efectivo']||PAYS.efectivo)[0])}</span></div><div class="tv-kv"><span>🎟️ Tickets</span><span>${eur(o.tk||0)}</span></div><div class="tv-kv"><span>${(PAYS[o.rm||'efectivo']||PAYS.efectivo)[1]} Resto</span><span>${eur(mixRest(o))}</span></div>`:`<div class="tv-kv"><span>Pago</span><span>${esc(payLabel(o))}</span></div>`;
+  const cash=(o.pay==='efectivo'||(o.pay==='mixto'&&(o.rm||'efectivo')==='efectivo'))&&o.gv?`<div class="tv-kv"><span>Entregado</span><span>${eur(o.gv)}</span></div><div class="tv-kv"><span>Cambio</span><span>${eur(Math.max(0,R2(o.gv-cashOf(o))))}</span></div>`:'';
+  const m=modal(`<div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span class="hint" style="margin:0">Cliente</span><input class="ninp" data-nm maxlength="20" placeholder="Añadir nombre" value="${esc(o.tb||'')}" style="flex:1;margin:0"></div>
+    <div class="tv-rec"><h3>${BRAND.toUpperCase()} · BARRA</h3><div class="sub">Ticket ${o.num!=null?'#'+pad(o.num):'···'} · ${d.getDate()}/${d.getMonth()+1} ${hhmm(o.ts)}</div><hr>
+      ${vd?'<div class="tv-miss">ANULADO</div>':f?`<div class="tv-miss">Faltan: ${lack}</div>`:'<div class="tv-miss ok">Todo servido ✔</div>'}
+      ${lines}<hr><div class="tv-kv t"><span>TOTAL</span><span>${eur(T)}</span></div>${o.don?`<div class="tv-kv"><span>Donativo incluido</span><span>${eur(o.don)}</span></div>`:''}${pay}${cash}</div>
+    <p class="hint" style="margin:0 0 8px">Toca el número de cada línea cada vez que sirves una unidad. − para corregir.</p>
+    ${!vd&&f?'<button class="btn pri full" data-all style="height:56px;background:var(--ok);color:var(--okd)">Todo servido</button>':''}
+    <button class="btn full" data-close style="height:56px;margin-top:8px">Cerrar</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">${vd?(o.vp?'<span class="hint">anulando…</span>':''):`${canCancel(o)?'<button class="btn" data-edit>Editar</button>':''}${o.st!=='done'&&!o.go&&['sent','acked','hand'].includes(o.st)&&!o.rush?'<button class="btn" data-rush>⚡ Prisa</button>':''}<button class="btn red" data-void>Anular este cobro…</button>`}</div>`,'wide');
+  m.dataset.hist='1';
+  const back=()=>{setName(o,$('[data-nm]',m).value);barHistory(filter,q)};
+  m.onclose=null;$('.x',m).onclick=back;$('[data-close]',m).onclick=back;
+  $('[data-nm]',m).onchange=()=>setName(o,$('[data-nm]',m).value);
+  $$('[data-p]',m).forEach(b=>b.onclick=()=>{const i=+b.dataset.p;if(!o.g)o.g=o.items.map(()=>0);if(itemDone(o,i)&&o.g[i]<o.items[i].q)o.g[i]=o.items[i].q;o.g[i]=Math.min(o.items[i].q,(o.g[i]||0)+1);o.gt=o.gt||o.items.map(()=>0);o.gt[i]=Date.now();DB.put(o);buzz(15);setName(o,$('[data-nm]',m).value);again()});
+  $$('[data-m]',m).forEach(b=>b.onclick=()=>{const i=+b.dataset.m;if(!o.g)o.g=o.items.map(()=>0);if(itemDone(o,i)&&o.g[i]<o.items[i].q)o.g[i]=o.items[i].q;o.g[i]=Math.max(0,(o.g[i]||0)-1);DB.put(o);buzz(10);setName(o,$('[data-nm]',m).value);again()});
+  $$('[data-all]',m).forEach(b=>b.onclick=()=>{o.g=o.items.map(i=>i.q);DB.put(o);buzz(25);setName(o,$('[data-nm]',m).value);again()});
+  $$('[data-void]',m).forEach(b=>b.onclick=()=>confirmBox(`Se anulará el pedido #${pad(o.num||0)} (${eur(o.total)}). Si ya has cobrado, devuelve el dinero.`,'ANULAR',()=>{cancelOrder(o,false);barHistory(filter,q)}));
+  $$('[data-edit]',m).forEach(b=>b.onclick=()=>confirmBox('Se anula este pedido y sus productos vuelven al carrito para corregirlos. El cobro habrá que repetirlo.','EDITAR',()=>{cancelOrder(o,true);const x=$('.ovl[data-hist]');if(x)x.remove()}));
+  $$('[data-rush]',m).forEach(b=>b.onclick=()=>{o.rush=Date.now();DB.put(o);Net.send({t:'rush',dev:DEV,id:o.id});toast('⚡ Cocina avisada: prisa',{kind:'ok'});buzz(40);again()});
 }
 /* ---------- arqueo de efectivo ---------- */
 const cashCents=()=>orders.filter(o=>o.st!=='void'&&o.paid&&(o.pay==='efectivo'||o.pay==='mixto')).reduce((s,o)=>s+cents(cashOf(o)),0);
@@ -1404,7 +1446,7 @@ const stOf=o=>['c'];                      // cocina solo gestiona lo suyo; las b
 const hasKit=o=>(o.items||[]).some(i=>(i.k||'c')!=='b');
 const pendSt=o=>stOf(o).filter(s=>!(o.sd&&o.sd[s]));
 const visibleIn=o=>o.st==='new'&&pendSt(o).length>0;
-const stat=o=>[o.id,o.num,o.st,o.go||null,o.sd||{}];
+const stat=o=>[o.id,o.num,o.st,o.go||null,o.sd||{},o.mk||null];
 function kTotals(){let c=0,n=0;orders.forEach(o=>{if(o.st==='void'||!o.items||!o.items.length)return;c+=cents(o.total||0)+cents(o.d||0);n++});return{c,n}}
 const kScore=()=>({...kTotals(),src:'todas las barras'});
 function kChip(){
@@ -1419,13 +1461,15 @@ function kHandle(m,reply){
     const st=[];(m.open||[]).forEach(id=>{const o=byId.get(id);if(o)st.push(stat(o))});
     const t=kTotals();reply({t:'pong',to:m.dev,st,so:[...SOLD],tot:t.c,n:t.n});
   }else if(m.t==='order'&&m.o&&m.o.id){
-    const o=ingest(m.o,m.dev);reply({t:'ack',to:m.dev,id:o.id,num:o.num,st:o.st,go:o.go||null,sd:o.sd||{}});
+    const o=ingest(m.o,m.dev);reply({t:'ack',to:m.dev,id:o.id,num:o.num,st:o.st,go:o.go||null,sd:o.sd||{},mk:o.mk||null});
   }else if(m.t==='cancel'&&m.id){
     let o=byId.get(m.id);
     if(!o){o={id:m.id,num:null,w:'',items:[],total:0,ts:now,rcv:now,st:'void',sd:{}};byId.set(o.id,o);orders.push(o);DB.put(o);reply({t:'status',to:m.dev,id:o.id,num:null,st:'void'})}
     else if(o.st==='void')reply({t:'status',to:m.dev,id:o.id,num:o.num,st:'void'});
     else if(o.go||o.st==='done')reply({t:'status',to:m.dev,id:o.id,num:o.num,st:o.st,go:o.go||null,sd:o.sd||{},deny:1});
     else{o.st='void';DB.put(o);renderKitchen();reply({t:'status',to:m.dev,id:o.id,num:o.num,st:'void'});toast(`#${pad(o.num)} anulado por ${esc(wLabel(o.w))}`,{kind:'warn',ms:4000})}
+  }else if(m.t==='name'&&m.id){
+    const o=byId.get(m.id);if(o){o.tb=String(m.tb||'').slice(0,20);DB.put(o);renderKitchen()}
   }else if(m.t==='rush'&&m.id){
     const o=byId.get(m.id);if(o&&o.st==='new'&&!o.rush){o.rush=Date.now();DB.put(o);renderKitchen();ringNew();toast(`⚡ PRISA #${pad(o.num)}`,{kind:'warn',ms:4000})}
   }
@@ -1433,24 +1477,27 @@ function kHandle(m,reply){
 }
 function ingest(o,dev){
   let r=byId.get(o.id);if(r)return r;
-  r={id:o.id,num:nextNum++,w:o.w,items:o.items,total:o.total,d:o.d||0,tb:o.tb||'',dev:dev||'',ts:o.ts,rcv:Date.now(),st:'new',go:null,sd:{}};
+  r={id:o.id,num:nextNum++,w:o.w,items:o.items,total:o.total,d:o.d||0,tb:o.tb||'',dev:dev||'',ts:o.ts,rcv:Date.now(),st:'new',go:null,sd:{},mk:o.items.map(()=>0)};
   if(!hasKit(r)){r.st='done';r.doneAt=Date.now();r.go=r.doneAt;r.sd={c:r.doneAt};orders.push(r);byId.set(r.id,r);DB.put(r);kChip();return r} // solo bebidas: las sirve el camarero
   orders.push(r);byId.set(r.id,r);DB.put(r);renderKitchen(r.id);ringNew();return r;
 }
 function cardEl(o,fresh){
   const kit=o.items.filter(i=>(i.k||'c')!=='b'),bev=o.items.filter(i=>(i.k||'c')==='b');
   const li=i=>`<li><b>${i.q}×</b> ${esc(i.n)}${i.x?`<span class="nt">✎ ${esc(i.x)}</span>`:''}</li>`;
+  const kli=it=>{const i=o.items.indexOf(it),q=it.q,k=(o.mk&&o.mk[i])||0;return `<li class="kl ${k>=q?'dn':''}" data-i="${i}"><span class="kq">${k}/${q}</span><span class="kn">${esc(it.n)}${it.x?`<span class="nt">✎ ${esc(it.x)}</span>`:''}</span><button class="km" data-d="-1" aria-label="Quitar uno">−</button></li>`};
   const c=document.createElement('article');c.className='card'+(fresh?' fresh':'')+(o.rush?' rush':'');c.dataset.id=o.id;c.dataset.num=o.num;c.dataset.rcv=o.rcv;
-  c.dataset.sig=`${o.go||0}|${JSON.stringify(o.sd||{})}|${o.rush?1:0}|${kview}`;
+  c.dataset.sig=`${o.go||0}|${JSON.stringify(o.sd||{})}|${o.rush?1:0}|${kview}|${o.tb||''}`;
   c.style.setProperty('--wc',wColor(o.w));
   c.innerHTML=`<div class="ch"><div class="num">#${pad(o.num)}</div><div class="chr"><div class="wtag">${esc(wLabel(o.w))}</div><div class="tm">00:00</div></div></div>
     ${(o.tb||o.rush||o.go)?`<div class="ctags">${o.tb?`<span class="ctb">${esc(o.tb)}</span>`:''}${o.rush?'<span class="crush">⚡ PRISA</span>':''}${o.go?'<span class="cgo">🔥 MARCHANDO</span>':''}</div>`:''}
-    <ul class="li">${kit.map(li).join('')}</ul>
+    <ul class="li">${kit.map(kli).join('')}</ul><div class="kleft" data-left></div>
     ${kview==='all'&&bev.length?`<div class="grp">BEBIDAS · LAS SIRVE EL CAMARERO</div><ul class="li bevl">${bev.map(li).join('')}</ul>`:''}
     ${o.go?'':'<button class="gob" data-go>▶ EMPEZAR · MARCHANDO</button>'}
     <button class="done" data-s="c">LISTO / ENTREGADO</button>
     <div class="cfoot"><button data-av>📢 Avisar</button><button data-an>✕ Anular</button></div>`;
   $$('.done',c).forEach(b=>b.onclick=()=>markStation(o.id,b.dataset.s));
+  $$('.kl',c).forEach(r=>{const i=+r.dataset.i;r.onclick=e=>{if(e.target.closest('.km'))return;kMake(o.id,i,1)};$('.km',r).onclick=e=>{e.stopPropagation();kMake(o.id,i,-1)}});
+  kPaint(c,o);
   const g=$('[data-go]',c);if(g)g.onclick=()=>startOrder(o.id);
   $('[data-av]',c).onclick=()=>openMsg(o.dev,`#${pad(o.num)}`);
   $('[data-an]',c).onclick=()=>confirmBox(`Se anulará el pedido #${pad(o.num)} y se avisará al camarero.`,'ANULAR',()=>voidOrder(o.id));
@@ -1460,7 +1507,7 @@ function cardEl(o,fresh){
 function renderKitchen(freshId){
   const grid=$('#kgrid');if(!grid)return;
   const pend=orders.filter(visibleIn).sort((a,b)=>(b.rush?1:0)-(a.rush?1:0)||a.num-b.num),want=new Map(pend.map(o=>[o.id,o]));
-  $$('.card',grid).forEach(c=>{const o=want.get(c.dataset.id);if(!o||c.dataset.sig!==`${o.go||0}|${JSON.stringify(o.sd||{})}|${o.rush?1:0}|${kview}`)c.remove()});
+  $$('.card',grid).forEach(c=>{const o=want.get(c.dataset.id);if(!o||c.dataset.sig!==`${o.go||0}|${JSON.stringify(o.sd||{})}|${o.rush?1:0}|${kview}|${o.tb||''}`)c.remove()});
   const have=new Map($$('.card',grid).map(c=>[c.dataset.id,c]));
   pend.forEach(o=>{if(!have.has(o.id)){const el=cardEl(o,o.id===freshId);grid.append(el);have.set(o.id,el)}});
   const want2=pend.map(o=>o.id),cur=$$('.card',grid).map(c=>c.dataset.id);
@@ -1482,15 +1529,30 @@ function kPill(){
   p.className='pill '+(n?'ok':'off');p.textContent=n?`${n} CAMARERO${n>1?'S':''}`:'SIN CAMAREROS · CONECTAR';
   const l=$('#plist');if(l)l.innerHTML=kAlive().map(s=>`<div class="hrow"><div class="n">${esc(s.w)}</div><div class="d">dispositivo ${esc(s.dev)}</div><div class="s d">● en línea</div></div>`).join('')||'<p class="hint">Ninguno todavía.</p>';
 }
+const kLeft=o=>(o.items||[]).reduce((s,it,i)=>(it.k||'c')!=='b'?s+Math.max(0,it.q-((o.mk&&o.mk[i])||0)):s,0);
+function kPaint(c,o){
+  $$('.kl',c).forEach(r=>{const i=+r.dataset.i,q=o.items[i].q,k=(o.mk&&o.mk[i])||0;r.classList.toggle('dn',k>=q);$('.kq',r).textContent=k+'/'+q});
+  const n=kLeft(o),l=$('[data-left]',c);if(l){l.textContent=n?'FALTAN '+n:'TODO PREPARADO ✔';l.classList.toggle('ok',!n)}
+  const d=$('.done',c);if(d)d.classList.toggle('rdy',!n);
+}
+function kMake(id,i,d){
+  const o=byId.get(id);if(!o||o.st!=='new'||!o.items[i])return;
+  if(!o.mk)o.mk=o.items.map(()=>0);
+  const n=Math.max(0,Math.min(o.items[i].q,(o.mk[i]||0)+d));if(n===(o.mk[i]||0))return;
+  o.mk[i]=n;const first=!o.go&&d>0;if(first)o.go=Date.now();
+  DB.put(o);buzz(d>0?18:10);Net.send({t:'status',id:o.id,num:o.num,st:o.st,go:o.go||null,sd:o.sd||{},mk:o.mk});
+  if(first){renderKitchen();return}
+  const c=$(`.card[data-id="${CSS.escape(id)}"]`);if(c)kPaint(c,o);kChip();
+}
 function startOrder(id){
   const o=byId.get(id);if(!o||o.st!=='new'||o.go)return;
   o.go=Date.now();DB.put(o);buzz(25);Net.send({t:'status',id:o.id,num:o.num,st:o.st,go:o.go,sd:o.sd||{}});renderKitchen();
 }
 function markStation(id,s){
   const o=byId.get(id);if(!o||o.st!=='new')return;
-  if(!o.go)o.go=Date.now();o.sd=o.sd||{};o.sd[s]=Date.now();
+  if(!o.go)o.go=Date.now();o.sd=o.sd||{};o.sd[s]=Date.now();o.mk=o.items.map(i=>i.q);
   const all=stOf(o).every(x=>o.sd[x]);if(all){o.st='done';o.doneAt=Date.now()}
-  DB.put(o);buzz(30);Net.send({t:'status',id:o.id,num:o.num,st:o.st,go:o.go,sd:o.sd});
+  DB.put(o);buzz(30);Net.send({t:'status',id:o.id,num:o.num,st:o.st,go:o.go,sd:o.sd,mk:o.mk});
   const c=$(`.card[data-id="${CSS.escape(id)}"]`);if(c&&!visibleIn(o))c.classList.add('out');
   setTimeout(()=>renderKitchen(),290);
   toast(`#${pad(o.num)} ${all?'entregado':KLAB[s]+' listo'}`,{ms:6000,action:['DESHACER',()=>undo(id,s)]});
@@ -1656,6 +1718,7 @@ function cHandle(m,reply){
       }
       cPong(reply,m.dev);cRender();
     }else if(m.t==='ping'){cPong(reply,m.dev)}
+    else if(m.t==='name'&&m.id){const o=byId.get(m.id);if(o){o.tb=String(m.tb||'').slice(0,20);DB.put(o);cRender()}}
     else if(m.t==='cvoid'&&m.id){
       const o=byId.get(m.id);
       if(o&&o.st!=='void'){o.st='void';DB.put(o);
