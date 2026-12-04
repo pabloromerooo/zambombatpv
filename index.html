@@ -200,33 +200,34 @@ details{margin-top:14px}summary{color:var(--mut);font-size:13px;padding:8px 0;cu
 .chg{background:var(--bg);border:1px solid var(--line2);border-radius:18px;padding:14px;margin:14px 0;font-size:15px;display:flex;flex-direction:column;justify-content:center}
 .chg b{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:44px;font-weight:800;letter-spacing:-.02em}
 
-/* historial y ticket de la barra: aspecto claro como la referencia */
+/* historial y ticket de la barra: aspecto claro y adaptado a la pantalla */
 .ovl[data-hist]{background:rgba(40,36,32,.62)}
-.ovl[data-hist] .sheet{background:#f4eee4;color:#2a2420;border:0;border-radius:30px 30px 0 0;padding-top:22px}
+.ovl[data-hist] .sheet{background:#f4eee4;color:#2a2420;border:0;border-radius:28px 28px 0 0;padding:clamp(14px,4vw,22px) clamp(14px,4vw,20px) calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:hidden;max-height:94dvh;max-height:94svh}
+.ovl[data-hist] .sheet.hfix{height:94dvh;height:94svh}
 .ovl[data-hist] .sheet>.x{display:none}
-.ovl[data-hist] h2{font-size:30px;font-weight:800;color:#241d18;margin:0 0 8px;letter-spacing:-.01em}
-.ovl[data-hist] .hint{color:#6b6259;font-size:17px;line-height:1.35}
-.ovl[data-hist] .seg{display:flex;gap:12px;background:none;border:0;padding:0}
-.ovl[data-hist] .seg button{flex:1;height:64px;border-radius:22px;background:#e9e0d3;color:#2a2420;font-size:21px;font-weight:700;border:0}
+.ovl[data-hist] .hh{flex:none}.ovl[data-hist] .hs{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.ovl[data-hist] .hf{flex:none;padding-top:10px}
+.ovl[data-hist] h2{font-size:clamp(24px,7vw,30px);font-weight:800;color:#241d18;margin:0 0 6px;padding:0;letter-spacing:-.01em}
+.ovl[data-hist] .hint{color:#6b6259;font-size:clamp(14px,4vw,17px);line-height:1.3;margin:0 0 10px}
+.ovl[data-hist] .seg{display:flex;gap:10px;background:none;border:0;padding:0;margin-bottom:10px}
+.ovl[data-hist] .seg button{flex:1;height:clamp(46px,13vw,60px);border-radius:20px;background:#e9e0d3;color:#2a2420;font-size:clamp(17px,5vw,21px);font-weight:700;border:0}
 .ovl[data-hist] .seg button.sel{background:#b8761c;color:#fff}
-.ovl[data-hist] .ninp{background:#e9e0d3;border:1.5px solid #cfc3b2;color:#2a2420;border-radius:20px;height:62px;font-size:22px;padding:0 20px}
+.ovl[data-hist] .ninp{background:#e9e0d3;border:1.5px solid #cfc3b2;color:#2a2420;border-radius:18px;height:clamp(46px,13vw,58px);font-size:clamp(17px,5vw,21px);padding:0 16px;margin-bottom:10px;width:100%}
 .ovl[data-hist] .ninp::placeholder{color:#9b9288}
-.ovl[data-hist] .hl{background:#e9e0d3;border:0;border-radius:24px;padding:20px 20px;margin-bottom:12px;color:#241d18}
-.ovl[data-hist] .hl .a b{font-size:25px;font-weight:800}.ovl[data-hist] .hl .a small{display:block;margin-top:4px;font-size:19px;color:#6b6259}
-.ovl[data-hist] .hl .bd{font-size:21px;font-weight:800;padding:10px 18px;border-radius:16px;background:#d3e2c9;color:#2f6a2e}
+.ovl[data-hist] .hl{background:#e9e0d3;border:0;border-radius:22px;padding:clamp(12px,3.6vw,18px) clamp(14px,4vw,18px);margin-bottom:10px;color:#241d18}
+.ovl[data-hist] .hl .a b{font-size:clamp(18px,5.4vw,24px);font-weight:800}.ovl[data-hist] .hl .a small{display:block;margin-top:3px;font-size:clamp(14px,4vw,18px);color:#6b6259}
+.ovl[data-hist] .hl .bd{font-size:clamp(15px,4.4vw,20px);font-weight:800;padding:clamp(7px,2vw,10px) clamp(11px,3.4vw,16px);border-radius:15px;background:#d3e2c9;color:#2f6a2e;white-space:nowrap}
 .ovl[data-hist] .hl .bd.f{background:#b8402c;color:#fff}.ovl[data-hist] .hl .bd.v{background:#d8d0c4;color:#6b6259}
 .ovl[data-hist] .hl.fin{opacity:1}
-.ovl[data-hist] .btn.pri{background:#b8761c;color:#fff;border:0;border-radius:24px;font-size:23px;font-weight:800}
-.ovl[data-hist] .btn.full:not(.pri){background:#b8761c;color:#fff;border:0;border-radius:24px;font-size:23px;font-weight:800}
-.ovl[data-hist] .btn[data-all]{background:#3d8a35!important;color:#102a10!important}
-.ovl[data-hist] .tv-rec{border:1px solid #d8cfc1;border-radius:14px;background:#fffdf9}
-.ovl[data-hist] .tv-rec h3{font-size:30px;font-weight:800;letter-spacing:.02em}.ovl[data-hist] .tv-rec .sub{font-size:19px}
-.ovl[data-hist] .tv-miss{font-size:21px;border-radius:14px;background:#fde4d4;padding:14px}.ovl[data-hist] .tv-miss.ok{background:#dcefd9}
-.ovl[data-hist] .tv-l .nm{font-size:26px}.ovl[data-hist] .tv-l .c{min-width:96px;height:68px;border-radius:18px;font-size:30px;background:#ece4d6}
-.ovl[data-hist] .tv-l .mn{width:68px;height:68px;font-size:30px}.ovl[data-hist] .tv-l>span:last-child{font-size:24px}
-.ovl[data-hist] .tv-kv{font-size:22px}.ovl[data-hist] .tv-kv.t{font-size:44px}
-.ovl[data-hist] .tvlink{background:none;border:0;color:#6b6259;text-decoration:underline;font-size:20px;padding:10px 12px}
-.ovl[data-hist] .tvlink.red{color:#6b6259}
+.ovl[data-hist] .btn.pri,.ovl[data-hist] .btn.full:not(.pri){background:#b8761c;color:#fff;border:0;border-radius:22px;font-size:clamp(18px,5.4vw,22px);font-weight:800;height:clamp(52px,15vw,66px)!important}
+.ovl[data-hist] .btn[data-all]{background:#3d8a35!important;color:#102a10!important;margin-bottom:8px}
+.ovl[data-hist] .tv-rec{border:1px solid #d8cfc1;border-radius:14px;background:#fffdf9;margin:8px 0;padding:clamp(10px,3vw,16px) clamp(10px,3vw,14px)}
+.ovl[data-hist] .tv-rec h3{font-size:clamp(20px,6vw,28px);font-weight:800;letter-spacing:.02em}.ovl[data-hist] .tv-rec .sub{font-size:clamp(14px,4vw,18px)}
+.ovl[data-hist] .tv-miss{font-size:clamp(15px,4.4vw,20px);border-radius:12px;background:#fde4d4;padding:clamp(9px,2.6vw,13px)}.ovl[data-hist] .tv-miss.ok{background:#dcefd9}
+.ovl[data-hist] .tv-l{padding:clamp(5px,1.6vw,8px) 0}.ovl[data-hist] .tv-l .nm{font-size:clamp(18px,5.4vw,24px)}.ovl[data-hist] .tv-l .c{min-width:clamp(62px,19vw,88px);height:clamp(46px,13.5vw,62px);border-radius:16px;font-size:clamp(20px,6vw,28px);background:#ece4d6}
+.ovl[data-hist] .tv-l .mn{width:clamp(44px,13vw,60px);height:clamp(44px,13vw,60px);font-size:clamp(22px,6vw,28px)}.ovl[data-hist] .tv-l>span:last-child{font-size:clamp(16px,4.6vw,22px)}
+.ovl[data-hist] .tv-kv{font-size:clamp(16px,4.6vw,21px)}.ovl[data-hist] .tv-kv.t{font-size:clamp(30px,9vw,42px)}
+.ovl[data-hist] .tvlink{background:none;border:0;color:#6b6259;text-decoration:underline;font-size:clamp(15px,4.4vw,19px);padding:8px 10px}
+.ovl[data-hist] .tvrow{display:flex;align-items:center;gap:10px;margin-bottom:6px}.ovl[data-hist] .tvrow .hint{margin:0;font-size:clamp(16px,4.6vw,20px)}.ovl[data-hist] .tvrow .ninp{flex:1;margin:0}
 .hl{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--s2);border:1px solid var(--line2);border-radius:18px;padding:14px 14px;margin-bottom:10px;color:var(--tx)}
 .hl .a{flex:1;min-width:0}.hl .a b{display:block;font-size:19px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hl .a small{color:var(--mut);font-size:13.5px}
 .hl .bd{flex:none;padding:7px 12px;border-radius:12px;font-size:14px;font-weight:700;background:rgba(63,191,139,.16);color:var(--ok)}.hl .bd.f{background:#b8402c;color:#fff}.hl .bd.v{background:var(--s3);color:var(--mut)}
@@ -945,7 +946,7 @@ async function startBar(){
   $('#btnMenu').onclick=barMenu;$('#pill').onclick=barPairing;
   $('#clr').onclick=()=>{cart={};updateCart();buzz(20)};$('#sumtxt').onclick=openCart;$('#bigtot').onclick=openCart;
   $('#del').onclick=()=>{const ks=Object.keys(cart);if(!ks.length)return;const k=ks[ks.length-1];cart[k]--;if(cart[k]<=0)delete cart[k];updateCart(kName(k));buzz(12)};
-  $('#btnHist').onclick=()=>barDrinks();
+  $('#btnHist').onclick=()=>barHistory();
   $('#send').onclick=submitOrder;
   Net.init(bHandle);
   const ping=()=>{Net.send({t:'ping',dev:DEV,w:waiter,open:outstanding().slice(-300).map(o=>o.id)});checkAlive()};
@@ -1040,7 +1041,7 @@ function renderGrid(){
     };
   });
 }
-function updHist(){const b=$('#hbadge');if(!b)return;const n=pendCount();b.textContent=n;b.style.display=n?'flex':'none'}
+function updHist(){const b=$('#hbadge');if(!b)return;const n=orders.filter(o=>missing(o)>0).length;b.textContent=n;b.style.display=n?'flex':'none'}
 function updateCart(bumpName,bump){
   $$('.prod').forEach(b=>{
     const q=qtyOf(b.dataset.n);b.classList.toggle('has',q>0);
@@ -1305,11 +1306,11 @@ const hhmm=ts=>new Date(ts).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2
 function setName(o,v){v=String(v||'').trim().slice(0,20);if(v===(o.tb||''))return;o.tb=v;DB.put(o);Net.send({t:'name',dev:DEV,id:o.id,tb:v})}
 function barHistory(filter='act',q=''){
   $$('.ovl[data-hist]').forEach(x=>x.remove());
-  const all=orders.slice(-150).reverse(),pend=all.filter(isActive);
-  const m=modal(`<h2>Historial</h2><p class="hint" style="margin-top:0">Toca una cuenta (por el nombre del cliente) para ver qué falta por servir.</p>
-    <div class="seg" style="margin-bottom:8px"><button class="${filter==='act'?'sel':''}" data-f="act">Pendientes (${pend.length})</button><button class="${filter==='all'?'sel':''}" data-f="all">Todas</button></div>
-    <input class="ninp" data-q placeholder="Buscar por nombre" value="${esc(q)}" style="margin-bottom:10px"><div data-list></div>
-    <button class="btn pri full" data-close style="height:72px;margin-top:6px">Cerrar</button>`,'wide');
+  const all=orders.slice(-150).reverse(),pend=all.filter(o=>missing(o)>0);
+  const m=modal(`<div class="hh"><h2>Historial</h2><p class="hint">Toca una cuenta (por el nombre del cliente) para ver qué falta por servir.</p>
+    <div class="seg"><button class="${filter==='act'?'sel':''}" data-f="act">Pendientes (${pend.length})</button><button class="${filter==='all'?'sel':''}" data-f="all">Todas</button></div>
+    <input class="ninp" data-q placeholder="Buscar por nombre" value="${esc(q)}"></div><div class="hs" data-list></div>
+    <div class="hf"><button class="btn pri full" data-close>Cerrar</button></div>`,'wide hfix');
   m.dataset.hist='1';
   const draw=()=>{
     const ql=$('[data-q]',m).value.trim().toLowerCase(),base=filter==='all'?all:pend;
@@ -1332,14 +1333,14 @@ function ticketView(id,filter='act',q=''){
     return `<div class="tv-l"><button class="mn" data-m="${i}" ${vd||g<=0?'disabled':''}>−</button><button class="c ${g>=it.q?'on':''}" data-p="${i}" ${vd?'disabled':''}>${g}/${it.q}</button><span class="nm">${esc(it.n)}${it.x?`<small>✎ ${esc(it.x)}</small>`:''}${kit}</span><span>${eur(it.p*it.q)}</span></div>`}).join('');
   const pay=o.pay==='mixto'?`<div class="tv-kv"><span>Pago</span><span>Tickets + ${esc((PAYS[o.rm||'efectivo']||PAYS.efectivo)[0])}</span></div><div class="tv-kv"><span>🎟️ Tickets</span><span>${eur(o.tk||0)}</span></div><div class="tv-kv"><span>${(PAYS[o.rm||'efectivo']||PAYS.efectivo)[1]} Resto</span><span>${eur(mixRest(o))}</span></div>`:`<div class="tv-kv"><span>Pago</span><span>${esc(payLabel(o))}</span></div>`;
   const cash=(o.pay==='efectivo'||(o.pay==='mixto'&&(o.rm||'efectivo')==='efectivo'))&&o.gv?`<div class="tv-kv"><span>Entregado</span><span>${eur(o.gv)}</span></div><div class="tv-kv"><span>Cambio</span><span>${eur(Math.max(0,R2(o.gv-cashOf(o))))}</span></div>`:'';
-  const m=modal(`<div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span class="hint" style="margin:0;font-size:21px">Cliente</span><input class="ninp" data-nm maxlength="20" placeholder="Añadir nombre" value="${esc(o.tb||'')}" style="flex:1;margin:0"></div>
-    <div class="tv-rec"><h3>${BRAND.toUpperCase()} · BARRA</h3><div class="sub">Ticket ${o.num!=null?'A-'+o.num:'···'} · ${d.getDate()}/${d.getMonth()+1} ${hhmm(o.ts)}</div><hr>
+  const m=modal(`<div class="hh tvrow"><span class="hint">Cliente</span><input class="ninp" data-nm maxlength="20" placeholder="Añadir nombre" value="${esc(o.tb||'')}"></div>
+    <div class="hs"><div class="tv-rec"><h3>${BRAND.toUpperCase()} · BARRA</h3><div class="sub">Ticket ${o.num!=null?'A-'+o.num:'···'} · ${d.getDate()}/${d.getMonth()+1} ${hhmm(o.ts)}</div><hr>
       ${vd?'<div class="tv-miss">ANULADO</div>':f?`<div class="tv-miss">Faltan: ${lack}</div>`:'<div class="tv-miss ok">Todo servido ✔</div>'}
       ${lines}<hr><div class="tv-kv t"><span>TOTAL</span><span>${eur(T)}</span></div>${o.don?`<div class="tv-kv"><span>Donativo incluido</span><span>${eur(o.don)}</span></div>`:''}${pay}${cash}</div>
-    <p class="hint" style="margin:0 0 8px">Toca el número de cada línea cada vez que sirves una unidad. − para corregir.</p>
-    ${!vd&&f?'<button class="btn pri full" data-all style="height:72px">Todo servido</button>':''}
-    <button class="btn full" data-close style="height:72px;margin-top:12px">Cerrar</button>
-    <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:10px">${vd?(o.vp?'<span class="hint">anulando…</span>':''):`${canCancel(o)?'<button class="tvlink" data-edit>Editar</button>':''}${o.st!=='done'&&!o.go&&['sent','acked','hand'].includes(o.st)&&!o.rush?'<button class="tvlink" data-rush>⚡ Prisa</button>':''}<button class="tvlink red" data-void>Anular este cobro…</button>`}</div>`,'wide');
+    <p class="hint">Toca el número de cada línea cada vez que sirves una unidad. − para corregir.</p></div>
+    <div class="hf">${!vd&&f?'<button class="btn pri full" data-all>Todo servido</button>':''}
+    <button class="btn full" data-close>Cerrar</button>
+    <div style="display:flex;gap:2px;flex-wrap:wrap;justify-content:center;margin-top:4px">${vd?(o.vp?'<span class="hint">anulando…</span>':''):`${canCancel(o)?'<button class="tvlink" data-edit>Editar</button>':''}${o.st!=='done'&&!o.go&&['sent','acked','hand'].includes(o.st)&&!o.rush?'<button class="tvlink" data-rush>⚡ Prisa</button>':''}<button class="tvlink red" data-void>Anular este cobro…</button>`}</div></div>`,'wide hfix');
   m.dataset.hist='1';
   const back=()=>{setName(o,$('[data-nm]',m).value);barHistory(filter,q)};
   m.onclose=null;$('.x',m).onclick=back;$('[data-close]',m).onclick=back;
