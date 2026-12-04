@@ -292,21 +292,27 @@ details{margin-top:14px}summary{color:var(--mut);font-size:13px;padding:8px 0;cu
 .cjsum small{display:block;font-size:10.5px;letter-spacing:.14em;color:var(--mut);font-weight:600}
 .cjsum b{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
 #cjtabs{margin:6px 12px}.cjlist{padding:6px 12px 40px}
-.cj-card{background:var(--s1);border:1px solid var(--line2);border-radius:18px;padding:12px;margin-bottom:12px}
-.cj-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
-.cj-top .n{font-size:22px;font-weight:700;color:var(--tx)}
-.cj-items{font-size:14px;color:var(--mut);margin:6px 0 10px;line-height:1.4}
-.cj-money{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin-bottom:10px}
-.cj-money>div{background:var(--s2);border-radius:12px;padding:8px 10px}
-.cj-money small{display:block;font-size:10px;letter-spacing:.12em;color:var(--mut);font-weight:600}
-.cj-money b{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
-.cj-money .dv{background:rgba(224,184,106,.14);border:1px solid rgba(224,184,106,.45)}.cj-money .dv b{font-size:30px;color:var(--gold)}
-.cj-bills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.cj-bills button{min-width:52px;height:44px;border-radius:12px;background:var(--s3);border:1px solid var(--line2);font-weight:600;font-size:15px;padding:0 12px}
+.cjlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px;align-content:start;padding:6px 12px 14px}
+.cj-card{background:var(--s1);border:1px solid var(--line2);border-radius:16px;padding:10px 12px}
+.cj-top{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden}
+.cj-top .n{font-size:19px;font-weight:700;color:var(--tx)}.cj-top .tbtag{overflow:hidden;text-overflow:ellipsis;max-width:42%}
+.cj-items{font-size:12.5px;color:var(--gold);margin:4px 0 0;font-weight:600}
+.cj-money{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:6px;margin:8px 0}
+.cj-money>div{background:var(--s2);border-radius:11px;padding:6px 9px;min-width:0}
+.cj-money small{display:block;font-size:9.5px;letter-spacing:.12em;color:var(--mut);font-weight:600}
+.cj-money b{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cj-money .dv{background:rgba(224,184,106,.14);border:1px solid rgba(224,184,106,.45)}.cj-money .dv b{font-size:27px;color:var(--gold)}
+.cj-money.tk{grid-template-columns:1.2fr 1fr}
+.cj-bills{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.cj-bills button{min-width:46px;height:38px;border-radius:11px;background:var(--s3);border:1px solid var(--line2);font-weight:600;font-size:14px;padding:0 10px}
 .cj-bills button.sel{background:var(--gold);color:#1a1405;border-color:var(--gold)}
-.cj-ok{width:100%;height:60px;border-radius:30px;background:linear-gradient(180deg,#52d3a3,#2da676);color:var(--okd);font-size:19px;font-weight:700}
+.cj-act{display:flex;gap:6px}
+.cj-ok{flex:1;height:48px;border-radius:24px;background:linear-gradient(180deg,#52d3a3,#2da676);color:var(--okd);font-size:17px;font-weight:700}
+.cj-ed{flex:none;width:48px;height:48px;border-radius:24px;background:var(--s3);border:1px solid var(--line2);font-size:19px;color:var(--mut)}
 .cj-ok:active{transform:scale(.985)}
-.cj-card.dn{opacity:.85}.cj-card.dn .cj-ok{background:var(--s3);color:var(--tx);height:46px;font-size:15px;font-weight:600}
+#cjtabs{padding:4px 12px}#cjtabs button{height:38px;font-size:14px}
+.cjsum{padding:8px 12px 2px}.cjsum>div{padding:7px 11px}.cjsum b{font-size:21px}
+.cj-card.dn{opacity:.85}.cj-card.dn .cj-ok{background:var(--s3);color:var(--tx);height:40px;font-size:14px;font-weight:600}
 
 .prod.sold{opacity:.38;filter:grayscale(.8)}.prod.sold .pp{color:var(--red);font-weight:700;letter-spacing:.08em;font-size:13px}
 .nchips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
@@ -1769,15 +1775,17 @@ function cClose(o,paid){
 }
 const ago=ts=>{const s=Math.max(0,Math.round((Date.now()-ts)/1000));return s<60?'ahora':s<3600?Math.round(s/60)+' min':Math.round(s/3600)+' h'};
 function cCard(o,dn){
-  const chg=cChg(o),due=cCash(o);
+  const chg=cChg(o),due=cCash(o),tk=cNoCash(o);
   const bills=[...new Set([5,10,20,50].filter(a=>a>=due))].slice(0,3);
+  const mix=o.pay==='mixto'?`<div class="cj-items">🎟️ ${eur(o.tk||0)} en tickets${tk?' · '+(PAYS[o.rm]||PAYS.tarjeta)[1]+' '+eur(mixRest(o))+' ya cobrado':' + 💶 '+eur(due)+' efectivo'}</div>`:'';
+  const money=tk?`<div class="cj-money tk"><div><small>COBRAR EN</small><b>🎟️ TICKETS</b></div><div class="dv"><small>IMPORTE</small><b>${eur(cCol(o))}</b></div></div>`
+    :`<div class="cj-money"><div><small>COBRAR</small><b>${eur(due)}</b></div><div><small>DAN</small><b>${o.gv?eur(o.gv):'—'}</b></div><div class="dv"><small>DEVOLVER</small><b>${chg==null?'¿?':chg<0?'Falta '+eur(-chg):eur(chg)}</b></div></div>`;
+  const askGv=!dn&&!tk&&!o.gv;
   return `<div class="cj-card ${dn?'dn':''}" data-o="${o.id}">
-    <div class="cj-top"><span class="n">${o.num!=null?'#'+pad(o.num):'···'}</span>${o.tb?`<span class="tbtag">${esc(o.tb)}</span>`:''}<span>${esc(wLabel(o.w))}</span><span style="margin-left:auto">${dn?'cobrado'+(o.by?' por '+esc(o.by):''):ago(o.ts)}</span></div>
-    <div class="cj-items">${o.items.map(i=>i.q+'× '+esc(i.n)).join(' · ')}</div>${o.pay==='mixto'?`<div class="cj-items" style="color:var(--gold);font-weight:650">🎟️ ${eur(o.tk||0)} en tickets + ${cNoCash(o)?(PAYS[o.rm]||PAYS.tarjeta)[1]+' '+eur(mixRest(o))+' ya cobrados ('+(PAYS[o.rm]||PAYS.tarjeta)[0]+')':'💶 '+eur(due)+' en efectivo'}</div>`:''}
-    ${cNoCash(o)?`<div class="cj-money"><div><small>COBRAR EN</small><b>🎟️ TICKETS</b></div><div class="dv"><small>IMPORTE</small><b>${eur(cCol(o))}</b></div></div>`:`<div class="cj-money"><div><small>COBRAR</small><b>${eur(due)}</b></div><div><small>DAN</small><b>${o.gv?eur(o.gv):'—'}</b></div>
-      <div class="dv"><small>DEVOLVER</small><b>${chg==null?'¿?':chg<0?'Falta '+eur(-chg):eur(chg)}</b></div></div>`}
-    ${dn||cNoCash(o)?'':`<div class="cj-bills"><button data-g="${due}" class="${o.gv===due?'sel':''}">Justo</button>${bills.map(a=>`<button data-g="${a}" class="${o.gv===a?'sel':''}">${a} €</button>`).join('')}<button data-other>Otra…</button></div>`}
-    <button class="cj-ok" data-ok>${dn?'Deshacer cobro':'COBRADO ✔'}</button></div>`;
+    <div class="cj-top"><span class="n">${o.num!=null?'#'+pad(o.num):'···'}</span>${o.tb?`<span class="tbtag">${esc(o.tb)}</span>`:''}<span>${esc(wLabel(o.w))}</span><span style="margin-left:auto">${dn?'cobrado'+(o.by?' · '+esc(o.by):''):ago(o.ts)}</span></div>
+    ${mix}${money}
+    ${askGv?`<div class="cj-bills"><button data-g="${due}">Justo</button>${bills.map(a=>`<button data-g="${a}">${a} €</button>`).join('')}<button data-other>Otra…</button></div>`:''}
+    <div class="cj-act"><button class="cj-ok" data-ok>${dn?'Deshacer cobro':'COBRADO ✔'}</button>${!dn&&!tk&&o.gv?'<button class="cj-ed" data-other aria-label="Cambiar lo que dan">✎</button>':''}</div></div>`;
 }
 function cRender(){
   const box=$('#cjl');if(!box)return;
