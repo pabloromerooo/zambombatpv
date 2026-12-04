@@ -199,6 +199,34 @@ details{margin-top:14px}summary{color:var(--mut);font-size:13px;padding:8px 0;cu
 .qa button{height:68px;border-radius:18px;font-size:24px;font-weight:750;background:var(--s2)}
 .chg{background:var(--bg);border:1px solid var(--line2);border-radius:18px;padding:14px;margin:14px 0;font-size:15px;display:flex;flex-direction:column;justify-content:center}
 .chg b{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:44px;font-weight:800;letter-spacing:-.02em}
+
+/* historial y ticket de la barra: aspecto claro como la referencia */
+.ovl[data-hist]{background:rgba(40,36,32,.62)}
+.ovl[data-hist] .sheet{background:#f4eee4;color:#2a2420;border:0;border-radius:30px 30px 0 0;padding-top:22px}
+.ovl[data-hist] .sheet>.x{display:none}
+.ovl[data-hist] h2{font-size:30px;font-weight:800;color:#241d18;margin:0 0 8px;letter-spacing:-.01em}
+.ovl[data-hist] .hint{color:#6b6259;font-size:17px;line-height:1.35}
+.ovl[data-hist] .seg{display:flex;gap:12px;background:none;border:0;padding:0}
+.ovl[data-hist] .seg button{flex:1;height:64px;border-radius:22px;background:#e9e0d3;color:#2a2420;font-size:21px;font-weight:700;border:0}
+.ovl[data-hist] .seg button.sel{background:#b8761c;color:#fff}
+.ovl[data-hist] .ninp{background:#e9e0d3;border:1.5px solid #cfc3b2;color:#2a2420;border-radius:20px;height:62px;font-size:22px;padding:0 20px}
+.ovl[data-hist] .ninp::placeholder{color:#9b9288}
+.ovl[data-hist] .hl{background:#e9e0d3;border:0;border-radius:24px;padding:20px 20px;margin-bottom:12px;color:#241d18}
+.ovl[data-hist] .hl .a b{font-size:25px;font-weight:800}.ovl[data-hist] .hl .a small{display:block;margin-top:4px;font-size:19px;color:#6b6259}
+.ovl[data-hist] .hl .bd{font-size:21px;font-weight:800;padding:10px 18px;border-radius:16px;background:#d3e2c9;color:#2f6a2e}
+.ovl[data-hist] .hl .bd.f{background:#b8402c;color:#fff}.ovl[data-hist] .hl .bd.v{background:#d8d0c4;color:#6b6259}
+.ovl[data-hist] .hl.fin{opacity:1}
+.ovl[data-hist] .btn.pri{background:#b8761c;color:#fff;border:0;border-radius:24px;font-size:23px;font-weight:800}
+.ovl[data-hist] .btn.full:not(.pri){background:#b8761c;color:#fff;border:0;border-radius:24px;font-size:23px;font-weight:800}
+.ovl[data-hist] .btn[data-all]{background:#3d8a35!important;color:#102a10!important}
+.ovl[data-hist] .tv-rec{border:1px solid #d8cfc1;border-radius:14px;background:#fffdf9}
+.ovl[data-hist] .tv-rec h3{font-size:30px;font-weight:800;letter-spacing:.02em}.ovl[data-hist] .tv-rec .sub{font-size:19px}
+.ovl[data-hist] .tv-miss{font-size:21px;border-radius:14px;background:#fde4d4;padding:14px}.ovl[data-hist] .tv-miss.ok{background:#dcefd9}
+.ovl[data-hist] .tv-l .nm{font-size:26px}.ovl[data-hist] .tv-l .c{min-width:96px;height:68px;border-radius:18px;font-size:30px;background:#ece4d6}
+.ovl[data-hist] .tv-l .mn{width:68px;height:68px;font-size:30px}.ovl[data-hist] .tv-l>span:last-child{font-size:24px}
+.ovl[data-hist] .tv-kv{font-size:22px}.ovl[data-hist] .tv-kv.t{font-size:44px}
+.ovl[data-hist] .tvlink{background:none;border:0;color:#6b6259;text-decoration:underline;font-size:20px;padding:10px 12px}
+.ovl[data-hist] .tvlink.red{color:#6b6259}
 .hl{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--s2);border:1px solid var(--line2);border-radius:18px;padding:14px 14px;margin-bottom:10px;color:var(--tx)}
 .hl .a{flex:1;min-width:0}.hl .a b{display:block;font-size:19px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hl .a small{color:var(--mut);font-size:13.5px}
 .hl .bd{flex:none;padding:7px 12px;border-radius:12px;font-size:14px;font-weight:700;background:rgba(63,191,139,.16);color:var(--ok)}.hl .bd.f{background:#b8402c;color:#fff}.hl .bd.v{background:var(--s3);color:var(--mut)}
@@ -1281,13 +1309,13 @@ function barHistory(filter='act',q=''){
   const m=modal(`<h2>Historial</h2><p class="hint" style="margin-top:0">Toca una cuenta (por el nombre del cliente) para ver qué falta por servir.</p>
     <div class="seg" style="margin-bottom:8px"><button class="${filter==='act'?'sel':''}" data-f="act">Pendientes (${pend.length})</button><button class="${filter==='all'?'sel':''}" data-f="all">Todas</button></div>
     <input class="ninp" data-q placeholder="Buscar por nombre" value="${esc(q)}" style="margin-bottom:10px"><div data-list></div>
-    <button class="btn pri full" data-close style="height:56px;margin-top:6px">Cerrar</button>`,'wide');
+    <button class="btn pri full" data-close style="height:72px;margin-top:6px">Cerrar</button>`,'wide');
   m.dataset.hist='1';
   const draw=()=>{
     const ql=$('[data-q]',m).value.trim().toLowerCase(),base=filter==='all'?all:pend;
     const list=ql?base.filter(o=>(o.tb||'').toLowerCase().includes(ql)||String(o.num||'')===ql.replace(/^#/,'').replace(/^0+/,'')):base;
     $('[data-list]',m).innerHTML=list.map(o=>{const f=missing(o),vd=o.st==='void';
-      return `<button class="hl ${isActive(o)?'':'fin'}" data-o="${o.id}"><span class="a"><b>${esc(o.tb||'Sin nombre')} · ${eur(o.total+(o.don||0))}</b><small>${o.num!=null?'#'+pad(o.num)+' · ':''}${hhmm(o.ts)} · ${esc(payLabel(o))}</small></span><span class="bd ${vd?'v':f?'f':''}">${vd?'Anulado':f?'Faltan '+f:'✓ Servido'}</span></button>`}).join('')||`<p class="hint">${filter==='act'?'No tienes pedidos pendientes.':'Todavía no hay pedidos.'}</p>`;
+      return `<button class="hl ${isActive(o)?'':'fin'}" data-o="${o.id}"><span class="a"><b>${esc(o.tb||'Sin nombre')} · ${eur(o.total+(o.don||0))}</b><small>${o.num!=null?'A-'+o.num+' · ':''}${hhmm(o.ts)} · ${esc(payLabel(o))}</small></span><span class="bd ${vd?'v':f?'f':''}">${vd?'Anulado':f?'Faltan '+f:'✓ Servido'}</span></button>`}).join('')||`<p class="hint">${filter==='act'?'No tienes pedidos pendientes.':'Todavía no hay pedidos.'}</p>`;
     $$('.hl',m).forEach(b=>b.onclick=()=>ticketView(b.dataset.o,filter,$('[data-q]',m).value));
   };
   $$('[data-f]',m).forEach(b=>b.onclick=()=>barHistory(b.dataset.f,$('[data-q]',m).value));
@@ -1304,14 +1332,14 @@ function ticketView(id,filter='act',q=''){
     return `<div class="tv-l"><button class="mn" data-m="${i}" ${vd||g<=0?'disabled':''}>−</button><button class="c ${g>=it.q?'on':''}" data-p="${i}" ${vd?'disabled':''}>${g}/${it.q}</button><span class="nm">${esc(it.n)}${it.x?`<small>✎ ${esc(it.x)}</small>`:''}${kit}</span><span>${eur(it.p*it.q)}</span></div>`}).join('');
   const pay=o.pay==='mixto'?`<div class="tv-kv"><span>Pago</span><span>Tickets + ${esc((PAYS[o.rm||'efectivo']||PAYS.efectivo)[0])}</span></div><div class="tv-kv"><span>🎟️ Tickets</span><span>${eur(o.tk||0)}</span></div><div class="tv-kv"><span>${(PAYS[o.rm||'efectivo']||PAYS.efectivo)[1]} Resto</span><span>${eur(mixRest(o))}</span></div>`:`<div class="tv-kv"><span>Pago</span><span>${esc(payLabel(o))}</span></div>`;
   const cash=(o.pay==='efectivo'||(o.pay==='mixto'&&(o.rm||'efectivo')==='efectivo'))&&o.gv?`<div class="tv-kv"><span>Entregado</span><span>${eur(o.gv)}</span></div><div class="tv-kv"><span>Cambio</span><span>${eur(Math.max(0,R2(o.gv-cashOf(o))))}</span></div>`:'';
-  const m=modal(`<div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span class="hint" style="margin:0">Cliente</span><input class="ninp" data-nm maxlength="20" placeholder="Añadir nombre" value="${esc(o.tb||'')}" style="flex:1;margin:0"></div>
-    <div class="tv-rec"><h3>${BRAND.toUpperCase()} · BARRA</h3><div class="sub">Ticket ${o.num!=null?'#'+pad(o.num):'···'} · ${d.getDate()}/${d.getMonth()+1} ${hhmm(o.ts)}</div><hr>
+  const m=modal(`<div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span class="hint" style="margin:0;font-size:21px">Cliente</span><input class="ninp" data-nm maxlength="20" placeholder="Añadir nombre" value="${esc(o.tb||'')}" style="flex:1;margin:0"></div>
+    <div class="tv-rec"><h3>${BRAND.toUpperCase()} · BARRA</h3><div class="sub">Ticket ${o.num!=null?'A-'+o.num:'···'} · ${d.getDate()}/${d.getMonth()+1} ${hhmm(o.ts)}</div><hr>
       ${vd?'<div class="tv-miss">ANULADO</div>':f?`<div class="tv-miss">Faltan: ${lack}</div>`:'<div class="tv-miss ok">Todo servido ✔</div>'}
       ${lines}<hr><div class="tv-kv t"><span>TOTAL</span><span>${eur(T)}</span></div>${o.don?`<div class="tv-kv"><span>Donativo incluido</span><span>${eur(o.don)}</span></div>`:''}${pay}${cash}</div>
     <p class="hint" style="margin:0 0 8px">Toca el número de cada línea cada vez que sirves una unidad. − para corregir.</p>
-    ${!vd&&f?'<button class="btn pri full" data-all style="height:56px;background:var(--ok);color:var(--okd)">Todo servido</button>':''}
-    <button class="btn full" data-close style="height:56px;margin-top:8px">Cerrar</button>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">${vd?(o.vp?'<span class="hint">anulando…</span>':''):`${canCancel(o)?'<button class="btn" data-edit>Editar</button>':''}${o.st!=='done'&&!o.go&&['sent','acked','hand'].includes(o.st)&&!o.rush?'<button class="btn" data-rush>⚡ Prisa</button>':''}<button class="btn red" data-void>Anular este cobro…</button>`}</div>`,'wide');
+    ${!vd&&f?'<button class="btn pri full" data-all style="height:72px">Todo servido</button>':''}
+    <button class="btn full" data-close style="height:72px;margin-top:12px">Cerrar</button>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:10px">${vd?(o.vp?'<span class="hint">anulando…</span>':''):`${canCancel(o)?'<button class="tvlink" data-edit>Editar</button>':''}${o.st!=='done'&&!o.go&&['sent','acked','hand'].includes(o.st)&&!o.rush?'<button class="tvlink" data-rush>⚡ Prisa</button>':''}<button class="tvlink red" data-void>Anular este cobro…</button>`}</div>`,'wide');
   m.dataset.hist='1';
   const back=()=>{setName(o,$('[data-nm]',m).value);barHistory(filter,q)};
   m.onclose=null;$('.x',m).onclick=back;$('[data-close]',m).onclick=back;
