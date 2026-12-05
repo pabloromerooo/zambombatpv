@@ -1137,11 +1137,12 @@ function askPay(total,onPick){
       <div class="chg" data-c>Elige o escribe lo que te dan</div><button class="btn pri full" data-ok style="height:56px;font-size:16px">Enviar a caja</button></div>`;
       $('.x',m).onclick=m.close;
       const upd=()=>{const c=R(gv-Tc),el=$('[data-c]',m),ok=$('[data-ok]',m);
-        if(gv==null){el.innerHTML='Elige o escribe lo que te dan';ok.disabled=false;return}
+        if(gv==null){el.innerHTML='Elige o escribe lo que te dan';ok.disabled=true;return}
         if(c<0){el.innerHTML=`Faltan<b style="color:#ff8f8f">${eur(-c)}</b>`;ok.disabled=true;return}
         ok.disabled=false;el.innerHTML=c>0?`Devuelve<b>${eur(c)}</b>`:'<b>Justo</b>'};
       $$('[data-a]',m).forEach(x=>x.onclick=()=>{$$('[data-a]',m).forEach(y=>y.classList.toggle('sel',y===x));gv=+x.dataset.a;$('[data-gv]',m).value='';upd();buzz(8)});
       $('[data-gv]',m).oninput=e=>{const v=parseFloat(String(e.target.value).replace(',','.'));$$('[data-a]',m).forEach(y=>y.classList.remove('sel'));gv=isFinite(v)&&v>0?R(v):null;upd()};
+      upd();
       $('[data-ok]',m).onclick=()=>pick(tk>0?'mixto':'efectivo',gv,tk,tk>0?'efectivo':'');
     };
     if(k==='efectivo'){cashStep(T,0);return}
