@@ -292,7 +292,7 @@ details{margin-top:14px}summary{color:var(--mut);font-size:13px;padding:8px 0;cu
 .cjsum small{display:block;font-size:10.5px;letter-spacing:.14em;color:var(--mut);font-weight:600}
 .cjsum b{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
 #cjtabs{margin:6px 12px}.cjlist{padding:6px 12px 40px}
-.cjlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px;align-content:start;padding:6px 12px 14px}
+.cjlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px;align-content:start;align-items:start;padding:6px 12px 14px}
 .cj-card{background:var(--s1);border:1px solid var(--line2);border-radius:16px;padding:10px 12px}
 .cj-top{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden}
 .cj-top .n{font-size:19px;font-weight:700;color:var(--tx)}.cj-top .tbtag{overflow:hidden;text-overflow:ellipsis;max-width:42%}
@@ -309,6 +309,10 @@ details{margin-top:14px}summary{color:var(--mut);font-size:13px;padding:8px 0;cu
 .cj-act{display:flex;gap:6px}
 .cj-ok{flex:1;height:48px;border-radius:24px;background:linear-gradient(180deg,#52d3a3,#2da676);color:var(--okd);font-size:17px;font-weight:700}
 .cj-ed{flex:none;width:48px;height:48px;border-radius:24px;background:var(--s3);border:1px solid var(--line2);font-size:19px;color:var(--mut)}
+.cj-card.jus{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-color:var(--line)}
+.cj-card.jus .n{font-weight:700;font-size:15px}.cj-card.jus .w{color:var(--mut);font-size:12px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cj-card.jus .tbtag{overflow:hidden;text-overflow:ellipsis;max-width:34%;white-space:nowrap}.cj-card.jus b{font-size:17px;font-variant-numeric:tabular-nums}.cj-card.jus em{font-style:normal;font-size:10px;letter-spacing:.1em;color:var(--ok);font-weight:700}
+.cj-card.jus .cj-ok{flex:none;width:52px;height:38px;border-radius:19px;font-size:16px}
 .cj-ok:active{transform:scale(.985)}
 #cjtabs{padding:4px 12px}#cjtabs button{height:38px;font-size:14px}
 .cjsum{padding:8px 12px 2px}.cjsum>div{padding:7px 11px}.cjsum b{font-size:21px}
@@ -1782,6 +1786,7 @@ function cCard(o,dn){
   const money=tk?`<div class="cj-money tk"><div><small>COBRAR EN</small><b>🎟️ TICKETS</b></div><div class="dv"><small>IMPORTE</small><b>${eur(cCol(o))}</b></div></div>`
     :`<div class="cj-money"><div><small>COBRAR</small><b>${eur(due)}</b></div><div><small>DAN</small><b>${o.gv?eur(o.gv):'—'}</b></div><div class="dv"><small>DEVOLVER</small><b>${chg==null?'¿?':chg<0?'Falta '+eur(-chg):eur(chg)}</b></div></div>`;
   const askGv=!dn&&!tk&&!o.gv;
+  if(!dn&&!tk&&chg===0)return `<div class="cj-card jus" data-o="${o.id}"><span class="n">${o.num!=null?'#'+pad(o.num):'···'}</span>${o.tb?`<span class="tbtag">${esc(o.tb)}</span>`:''}<span class="w">${esc(wLabel(o.w))}</span><b>${eur(due)}</b><em>JUSTO</em><button class="cj-ok" data-ok>✔</button></div>`;
   return `<div class="cj-card ${dn?'dn':''}" data-o="${o.id}">
     <div class="cj-top"><span class="n">${o.num!=null?'#'+pad(o.num):'···'}</span>${o.tb?`<span class="tbtag">${esc(o.tb)}</span>`:''}<span>${esc(wLabel(o.w))}</span><span style="margin-left:auto">${dn?'cobrado'+(o.by?' · '+esc(o.by):''):ago(o.ts)}</span></div>
     ${mix}${money}
