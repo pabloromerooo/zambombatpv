@@ -287,7 +287,7 @@ details{margin-top:14px}summary{color:var(--mut);font-size:13px;padding:8px 0;cu
 .dr-row .q{min-width:42px;height:42px;border-radius:13px;background:var(--ok);color:var(--okd);display:grid;place-items:center;font-weight:700;font-size:20px;flex:0 0 auto}
 .dr-row small{display:block;color:var(--gold);font-weight:500;font-size:13px;margin-top:2px}
 .dr-row.done .q{background:var(--s3);color:var(--mut)}
-.cjsum{display:flex;gap:10px;padding:10px 12px 4px}
+.cjsum{display:flex;gap:8px;padding:10px 12px 4px}.cjsum .cjf{border-color:rgba(224,184,106,.45);cursor:pointer}.cjsum .cjf b{color:var(--gold)}.cjsum small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cjsum>div{flex:1;background:var(--s2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .cjsum small{display:block;font-size:10.5px;letter-spacing:.14em;color:var(--mut);font-weight:600}
 .cjsum b{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -1793,10 +1793,32 @@ function cCard(o,dn){
     ${askGv?`<div class="cj-bills"><button data-g="${due}">Justo</button>${bills.map(a=>`<button data-g="${a}">${a} €</button>`).join('')}<button data-other>Otra…</button></div>`:''}
     <div class="cj-act"><button class="cj-ok" data-ok>${dn?'Deshacer cobro':'COBRADO ✔'}</button>${!dn&&!tk&&o.gv?'<button class="cj-ed" data-other aria-label="Cambiar lo que dan">✎</button>':''}</div></div>`;
 }
+const cFloat=()=>{const v=store.get('zmb.cfloat',null);return v==null?null:+v};
+function cFloatAsk(first){
+  const cur=cFloat(),m=modal(`<h2>Fondo de caja</h2><p class="hint" style="margin-top:0">¿Cuánto dinero hay en la caja al empezar la noche (para dar cambio)?</p><input class="ninp" data-v inputmode="decimal" placeholder="Ej. 100" value="${cur!=null?cur:''}" style="font-size:24px"><button class="btn pri full" data-ok style="height:56px;margin-top:10px">Guardar</button>${first===true?'<button class="btn full" data-no style="margin-top:8px">Empezar con 0 €</button>':''}`);
+  $('[data-v]',m).focus();
+  const done=v=>{store.set('zmb.cfloat',v);m.close();cRender()};
+  $('[data-ok]',m).onclick=()=>{const v=parseFloat(String($('[data-v]',m).value).replace(',','.'));if(isFinite(v)&&v>=0)done(R2(v))};
+  const n=$('[data-no]',m);if(n)n.onclick=()=>done(0);
+}
+function cHelp(){
+  const m=modal(`<h2>Cómo funciona la caja</h2><div style="font-size:14.5px;line-height:1.45;text-align:left">
+  <p><b>1. Al empezar</b> apunta el <b>fondo de caja</b> (toca el cuadro «EN EL CAJÓN»). Es el dinero que ya hay para dar cambio.</p>
+  <p><b>2. Llegan pedidos</b> de las barras cuando pagan en efectivo, tickets o mixto. Pagos con tarjeta o Bizum no pasan por aquí.</p>
+  <p><b>3. Cada tarjeta</b> dice lo que hay que <b>COBRAR</b>, lo que te <b>DAN</b> el camarero y lo que tienes que <b>DEVOLVER</b>. Prepara ese cambio.</p>
+  <p><b>4. Pedidos «JUSTOS»</b> (sin cambio) salen abajo en filas pequeñas.</p>
+  <p><b>5. Pulsa COBRADO ✔</b> cuando tengas el dinero. Pasa a «Cobrados» y se suma al cajón. Si te equivocas, «Deshacer cobro». ✎ corrige lo que dan.</p>
+  <p><b>EN EL CAJÓN</b> = fondo + efectivo cobrado (ya descontado el cambio). Debe coincidir con el dinero real.</p>
+  <p><b>POR COBRAR</b> = lo que aún está pendiente. <b>COBRADO</b> = total cobrado, tickets incluidos.</p></div>
+  <button class="btn pri full" data-x style="height:52px;margin-top:6px">Entendido</button>`);
+  $('[data-x]',m).onclick=m.close;
+}
 function cRender(){
   const box=$('#cjl');if(!box)return;
   const op=cOpen(),dn=cDone(),sumO=R2(op.reduce((s,o)=>s+cCol(o),0)),sumD=R2(dn.reduce((s,o)=>s+cCol(o),0));
-  $('#cjsum').innerHTML=`<div><small>POR COBRAR · ${op.length}</small><b>${eur(sumO)}</b></div><div><small>EN CAJA · ${dn.length}</small><b>${eur(sumD)}</b></div>`;
+  const fl=cFloat(),inBox=R2((fl||0)+dn.reduce((t,o)=>t+cCash(o),0));
+  $('#cjsum').innerHTML=`<div><small>POR COBRAR · ${op.length}</small><b>${eur(sumO)}</b></div><div><small>COBRADO · ${dn.length}</small><b>${eur(sumD)}</b></div><div class="cjf" id="cjfl"><small>EN EL CAJÓN</small><b>${eur(inBox)}</b><small style="letter-spacing:.04em;margin-top:1px">fondo ${eur(fl||0)}</small></div>`;
+  $('#cjfl').onclick=cFloatAsk;
   $('#cjtabs').innerHTML=`<button class="${cTab==='open'?'sel':''}" data-t="open">Por cobrar (${op.length})</button><button class="${cTab==='done'?'sel':''}" data-t="done">Cobrados (${dn.length})</button>`;
   $$('[data-t]',$('#cjtabs')).forEach(b=>b.onclick=()=>{cTab=b.dataset.t;cRender()});
   const list=cTab==='open'?op:dn;
@@ -1819,22 +1841,24 @@ function cPill(){
 }
 function cMenu(){
   const m=modal(`<h2>Menú</h2>${whoLine()}
+    <button class="mrow" data-a="float"><i>${ICON.cash}</i>Fondo de caja inicial</button>
+    <button class="mrow" data-a="help"><i>${ICON.receipt}</i>Ayuda: cómo funciona la caja</button>
     <button class="mrow" data-a="diag"><i>${ICON.wifi}</i>Diagnóstico de conexión</button>
     ${canSwitch()?`<button class="mrow" data-a="role"><i>${ICON.swap}</i>Cambiar de modo</button>`:''}
     <button class="mrow red" data-a="reset"><i>${ICON.trash}</i>Nueva noche (borrar datos)</button>
     <button class="mrow" data-a="out"><i>${ICON.out}</i>Cerrar sesión</button>`);
   $$('[data-a]',m).forEach(b=>b.onclick=()=>{const a=b.dataset.a;m.close();
-    if(a==='diag')openDiag();else if(a==='role')changeRole();
+    if(a==='diag')openDiag();else if(a==='role')changeRole();else if(a==='float')cFloatAsk();else if(a==='help')cHelp();
     else if(a==='out')confirmBox('Para volver a entrar necesitarás internet.','CERRAR SESIÓN',()=>doLogout());
-    else if(a==='reset')confirmBox('Se borrarán todos los tickets de esta caja.','BORRAR TODO',async()=>{await DB.clear();orders=[];byId.clear();cRender();toast('Datos borrados',{kind:'warn'})})});
+    else if(a==='reset')confirmBox('Se borrarán todos los tickets y el fondo de caja.','BORRAR TODO',async()=>{await DB.clear();orders=[];byId.clear();store.set('zmb.cfloat',null);cRender();toast('Datos borrados',{kind:'warn'});cFloatAsk(true)})});
 }
 async function startCaja(){
   orders=(await DB.all()).sort((a,b)=>a.ts-b.ts);orders.forEach(o=>byId.set(o.id,o));
   $('#app').innerHTML=`<header class="top"><div class="row1"><button class="ico" id="btnMenu" aria-label="Menú">${ICON.menu}</button>
-    <div class="wtag" style="pointer-events:none">CAJA · ${esc((getSess()||{}).name||'')}</div><button class="pill off" id="pill"></button></div></header>
+    <div class="wtag" style="pointer-events:none">CAJA · ${esc((getSess()||{}).name||'')}</div><button class="pill off" id="pill"></button><button class="ico" id="btnHelp" aria-label="Ayuda" style="font-weight:700;font-size:20px">?</button></div></header>
     <div class="cjsum" id="cjsum"></div><div class="seg" id="cjtabs"></div><main class="cjlist" id="cjl"></main>`;
-  $('#btnMenu').onclick=cMenu;
-  Net.init(cHandle);cRender();
+  $('#btnMenu').onclick=cMenu;$('#btnHelp').onclick=cHelp;
+  Net.init(cHandle);cRender();if(cFloat()==null)cFloatAsk(true);
   setInterval(cRender,30000);setInterval(cPill,1000);keepAwake();
   if(window.HUB){syncHub();setInterval(syncHub,120000)}
 }
