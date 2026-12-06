@@ -41,6 +41,9 @@ th{font-size:10.5px;letter-spacing:.12em;color:var(--mut);font-weight:600}
 .szl{display:flex;margin:-2px 34px 0 34px}.szl span{flex:1;text-align:center;color:var(--mut);font-size:11px}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.facts div{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:13px 15px;font-size:14.5px;line-height:1.4;color:var(--mut)}.facts b{color:#e8c88e;font-weight:600}
 #tip{position:fixed;z-index:9;pointer-events:none;background:#241f18;border:1px solid var(--line2);color:var(--tx);font-size:12.5px;padding:7px 10px;border-radius:9px;opacity:0;transition:opacity .1s;max-width:260px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.lgh{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12.5px;color:var(--mut)}.lgh i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.sr{display:flex;align-items:center;gap:10px;padding:6px 0}.srn{width:78px;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srb{flex:1;height:18px;display:flex;gap:2px;border-radius:5px;overflow:hidden}.srb div{height:100%}
+.card table thead th{padding:8px 0}
 </style></head><body>
 <div id="app"></div>
 <script>
@@ -73,7 +76,7 @@ function stats(){
   const ts=L.map(o=>o.ts).sort((a,b)=>a-b);
   return{units,tkTot,donN,big,cats,hrsN,first:ts[0]||0,last:ts[ts.length-1]||0,L,tot:sum(L),don:L.reduce((s,o)=>s+(o.don||0),0),pays,ws,items,hrs,cashPend,cashDone,voided:D.orders.length-L.length};
 }
-const PN={efectivo:'Efectivo',tarjeta:'Tarjeta',bizum:'Bizum',ticket:'Tickets'};
+const PN={efectivo:'Efectivo',tarjeta:'Tarjeta',bizum:'Bizum',ticket:'Tickets',mixto:'Mixto'};
 const PC={tarjeta:'var(--c1)',efectivo:'var(--c2)',ticket:'var(--c3)',bizum:'var(--c4)'},CC=['var(--c1)','var(--c2)','var(--c3)','var(--c4)'];
 const hm2=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 const ta=x=>String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
@@ -136,6 +139,102 @@ function hbars(rows,col){ // rows:[{name,v,right,sub}]
   const mx=Math.max(1,...rows.map(r=>r.v));
   return rows.map((r,i)=>`<div class="hb" data-tip="${ta(r.name+' · '+r.right+(r.sub?' · '+r.sub:''))}"><span class="rk">${r.rank||i+1}</span><div class="hbm"><div class="hbt"><span>${esc(r.name)}</span><b>${r.right}</b></div><div class="trk"><div class="fill" style="width:${(r.v/mx*100).toFixed(1)}%;background:${col}"></div></div>${r.sub?`<small>${r.sub}</small>`:''}</div></div>`).join('')||'<p class="hint">Sin datos.</p>';
 }
+const med=(a,p=.5)=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(p*b.length))]};
+const mm=ms=>ms<60000?Math.round(ms/1000)+' s':f1(ms/60000)+' min';
+function stackedHours(S,cats,H){ // H: {h:{cat:€}}
+  const hs=Object.keys(H).map(Number).sort((a,b)=>a-b);if(!hs.length)return '<p class="hint" style="padding:30px 0;text-align:center">Sin datos.</p>';
+  const h0=hs[0],h1=hs[hs.length-1],cols=[];for(let h=h0;h<=h1;h++)cols.push(h);
+  const W=640,Hh=200,pl=40,pr=10,pt=14,pb=26,iw=W-pl-pr,ih=Hh-pt-pb,tot=h=>cats.reduce((s,c)=>s+((H[h]||{})[c]||0),0),mx=Math.max(1,...cols.map(tot)),sl=iw/cols.length,bw=Math.min(54,sl-8);
+  const grid=[0,.5,1].map(f=>`<line x1="${pl}" x2="${W-pr}" y1="${(pt+ih-ih*f).toFixed(1)}" y2="${(pt+ih-ih*f).toFixed(1)}" class="gl"/><text x="${pl-6}" y="${(pt+ih-ih*f+4).toFixed(1)}" class="ax" text-anchor="end">${Math.round(mx*f)}€</text>`).join('');
+  const bars=cols.map((h,c)=>{let y=pt+ih;const x=pl+c*sl+(sl-bw)/2;return cats.map((k,i)=>{const v=(H[h]||{})[k]||0;if(!v)return '';const hh=v/mx*ih;y-=hh;return `<rect x="${x.toFixed(1)}" y="${(y+1).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,hh-2).toFixed(1)}" rx="3" fill="${CC[i%4]}" data-tip="${ta(h+'h · '+k+' · '+eur(v))}"/>`}).join('')+`<text x="${(x+bw/2).toFixed(1)}" y="${Hh-8}" class="ax" text-anchor="middle">${h}h</text>`}).join('');
+  return `<svg viewBox="0 0 ${W} ${Hh}" class="svg">${grid}${bars}</svg><div class="lgh">${cats.map((k,i)=>`<span><i style="background:${CC[i%4]}"></i>${esc(k)}</span>`).join('')}</div>`;
+}
+function stackedRows(rows,keys,cols,fmt){ // horizontal 100% bars
+  return rows.map(r=>{const t=keys.reduce((s,k)=>s+(r.v[k]||0),0)||1;return `<div class="sr"><span class="srn">${esc(r.name)}</span><div class="srb">${keys.map((k,i)=>{const v=r.v[k]||0;return v?`<div style="width:${(v/t*100).toFixed(2)}%;background:${cols[i]}" data-tip="${ta(r.name+' · '+k+' · '+fmt(v)+' ('+Math.round(v/t*100)+'%)')}"></div>`:''}).join('')}</div></div>`}).join('');
+}
+function more(S,Dp){
+  const L=S.L,n=L.length;if(!n)return '';
+  const T=o=>o.total+(o.don||0),catOf={};(D.menu||[]).forEach(c=>(c.items||[]).forEach(i=>catOf[i.n]=c.name));
+  const cNames=[...new Set([...(D.menu||[]).map(c=>c.name),'Otros'])].filter(k=>Object.keys(S.cats).includes(k)).slice(0,4);
+  /* importes */
+  const amts=L.map(T),bins=[['<5 €',0,5],['5–10 €',5,10],['10–15 €',10,15],['15–20 €',15,20],['20+ €',20,1e9]].map(([lab,a,b])=>({lab,n:amts.filter(x=>x>=a&&x<b).length}));
+  const hrsAvg=Object.keys(S.hrs).map(Number).sort((a,b)=>a-b).map(h=>({lab:h+'h',n:Math.round(S.hrs[h]/S.hrsN[h]*10)/10}));
+  /* mix por hora */
+  const H={};L.forEach(o=>{const h=new Date(o.ts).getHours();(o.items||[]).forEach(i=>{const c=catOf[i.n]||'Otros';(H[h]=H[h]||{})[c]=((H[h]||{})[c]||0)+i.q*i.p})});
+  /* huecos */
+  const ts=L.map(o=>o.ts).sort((a,b)=>a-b),gaps=ts.slice(1).map((t,i)=>({g:t-ts[i],t:ts[i]})),gmax=gaps.reduce((b,g)=>g.g>(b?b.g:-1)?g:b,null);
+  /* mejores momentos */
+  const bB=Dp.B.reduce((b,x)=>x.c>(b?b.c:-1)?x:b,null),mean=S.tot/Math.max(1,n);
+  const lastH=L.filter(o=>o.ts>S.last-3600000),rate=lastH.reduce((s,o)=>s+T(o),0);
+  const halves=(()=>{const mid=(S.first+S.last)/2;return[L.filter(o=>o.ts<mid).reduce((s,o)=>s+T(o),0),L.filter(o=>o.ts>=mid).reduce((s,o)=>s+T(o),0)]})();
+  /* pareto */
+  const prods=Object.entries(S.items).sort((a,b)=>b[1].c-a[1].c);let acc=0,k80=0;prods.forEach(([_,v],i)=>{if(acc<S.tot*.8){acc+=v.c;k80=i+1}});
+  /* camarero detalle */
+  const wd={};L.forEach(o=>{const w=o.w||'?',d=wd[w]=wd[w]||{n:0,c:0,big:0,items:{},pay:{},hrs:{}};d.n++;d.c+=T(o);d.big=Math.max(d.big,T(o));(o.items||[]).forEach(i=>d.items[i.n]=(d.items[i.n]||0)+i.q);const pk=o.pay==='mixto'?'mixto':o.pay;d.pay[PN[pk]||pk]=(d.pay[PN[pk]||pk]||0)+T(o);const h=new Date(o.ts).getHours();d.hrs[h]=(d.hrs[h]||0)+T(o)});
+  const wrows=Object.entries(wd).sort((a,b)=>b[1].c-a[1].c).map(([w,d])=>{const st=Object.entries(d.items).sort((a,b)=>b[1]-a[1])[0],bh=Object.entries(d.hrs).sort((a,b)=>b[1]-a[1])[0];return `<tr><td>${esc(w)}</td><td class="r">${eur(d.big)}</td><td class="r">${bh?bh[0]+'h':'—'}</td><td class="r">${st?esc(st[0]):'—'}</td></tr>`}).join('');
+  const payKeys=[...new Set(L.map(o=>PN[o.pay==='mixto'?'mixto':o.pay]||o.pay))].filter(Boolean);
+  const payCols=payKeys.map(k=>({Tarjeta:'var(--c1)',Efectivo:'var(--c2)',Tickets:'var(--c3)',Bizum:'var(--c4)'}[k]||'var(--mut)'));
+  const prow=Object.entries(wd).sort((a,b)=>b[1].c-a[1].c).map(([w,d])=>({name:w,v:d.pay}));
+  /* efectivo */
+  const cash=L.filter(o=>(o.pay==='efectivo'||(o.pay==='mixto'&&o.rm==='efectivo'))&&o.gv>0).map(o=>{const due=o.pay==='mixto'?T(o)-(o.tk||0):T(o);return{due,gv:o.gv,ch:Math.max(0,o.gv-due)}});
+  const chTot=cash.reduce((s,c)=>s+c.ch,0),justos=cash.filter(c=>c.ch<.005).length,bills={};cash.forEach(c=>{const k=[5,10,20,50,100].includes(c.gv)?c.gv+' €':'Otro';bills[k]=(bills[k]||0)+1});
+  const billB=['5 €','10 €','20 €','50 €','100 €','Otro'].filter(k=>bills[k]).map(k=>({lab:k,n:bills[k]}));
+  /* caja */
+  const pd=L.filter(o=>o.paid&&o.paidAt&&(o.pay==='efectivo'||o.pay==='ticket'||o.pay==='mixto')),waits=pd.map(o=>o.paidAt-o.ts).filter(x=>x>=0&&x<4*3600000);
+  const by={};pd.forEach(o=>{const k=o.by||'—';const d=by[k]=by[k]||{n:0,c:0,w:[]};d.n++;d.c+=col(o);if(o.paidAt>=o.ts)d.w.push(o.paidAt-o.ts)});
+  const brows=Object.entries(by).sort((a,b)=>b[1].c-a[1].c).map(([k,d])=>`<tr><td>${esc(k)}</td><td class="r">${d.n}</td><td class="r">${eur(d.c)}</td><td class="r">${d.w.length?mm(d.w.reduce((s,x)=>s+x,0)/d.w.length):'—'}</td></tr>`).join('');
+  const old=S.cashPend.length?S.cashPend.reduce((m,o)=>Math.min(m,o.ts),Date.now()):0;
+  /* clientes */
+  const cu={};L.forEach(o=>{const k=(o.tb||'').trim().toLowerCase();if(!k)return;const d=cu[k]=cu[k]||{name:o.tb.trim(),n:0,c:0};d.n++;d.c+=T(o)});
+  const cl=Object.values(cu).sort((a,b)=>b.c-a.c).slice(0,6),named=L.filter(o=>(o.tb||'').trim()).length;
+  /* notas */
+  const nt={};L.forEach(o=>(o.items||[]).forEach(i=>{if(i.x){const k=i.x.trim().toLowerCase();nt[k]=(nt[k]||0)+i.q}}));const nl=Object.entries(nt).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>({name:k,v,right:v+'×'}));
+  /* tickets/mixtos */
+  const mx=L.filter(o=>o.pay==='mixto'),tkO=L.filter(o=>o.pay==='ticket');
+  /* anulados */
+  const vo=D.orders.filter(o=>!live(o)),voT=vo.reduce((s,o)=>s+T(o),0);
+  /* donativos */
+  const dn=L.filter(o=>o.don>0),dnT=dn.reduce((s,o)=>s+o.don,0);
+  /* mejor hora por producto */
+  const ph={};L.forEach(o=>{const h=new Date(o.ts).getHours();(o.items||[]).forEach(i=>{((ph[i.n]=ph[i.n]||{})[h]=(ph[i.n][h]||0)+i.q)})});
+  const pbest=Object.entries(S.items).sort((a,b)=>b[1].q-a[1].q).slice(0,6).map(([k])=>{const e=Object.entries(ph[k]).sort((a,b)=>b[1]-a[1])[0];return `<tr><td>${esc(k)}</td><td class="r">${e[0]}h</td><td class="r">${e[1]} uds</td></tr>`}).join('');
+  const bev=Object.entries(S.cats).map(([k,v])=>`${esc(k)}: ${v.q}`).join(' · ');
+  const proj=D.goal&&rate>0&&S.tot<D.goal?`A este ritmo (${eur(rate)}/h) faltan <b>${f1((D.goal-S.tot)/rate)} h</b> para el objetivo`:(D.goal&&S.tot>=D.goal?'<b>¡Objetivo superado!</b> 🎉':'');
+  const kp=(a,b,c)=>`<div class="kpi"><small>${a}</small><b style="font-size:24px">${b}</b>${c?`<span>${c}</span>`:''}</div>`;
+  const tbl=(h,r)=>`<table>${h.some(x=>x)?`<thead><tr>${h.map((x,i)=>`<th class="${i?'r':''}">${x}</th>`).join('')}</tr></thead>`:''}<tbody>${r||'<tr><td class="hint">Sin datos</td></tr>'}</tbody></table>`;
+  return `
+  <h2>EL RITMO DE LA NOCHE</h2><div class="kpis">
+    ${kp('MEJOR 15 MINUTOS',bB?eur(bB.c):'—',bB?hm2(bB.t)+' · '+bB.n+' pedidos':'')}
+    ${kp('ÚLTIMA HORA',eur(rate),lastH.length+' pedidos')}
+    ${kp('ENTRE PEDIDOS (MEDIANA)',gaps.length?mm(med(gaps.map(g=>g.g))):'—','tiempo entre un pedido y el siguiente')}
+    ${kp('MAYOR PAUSA',gmax?mm(gmax.g):'—',gmax?'a las '+hm2(gmax.t):'')}
+    ${kp('1ª MITAD · 2ª MITAD',eur(halves[0])+' · '+eur(halves[1]),S.last>S.first?(halves[1]>halves[0]?'subió un '+Math.round((halves[1]/Math.max(1,halves[0])-1)*100)+'%':'bajó un '+Math.round((1-halves[1]/Math.max(1,halves[0]))*100)+'%'):'')}
+    ${kp('MEDIANA · 90% DE PEDIDOS',eur(med(amts))+' · '+eur(med(amts,.9)),'el 90% pagó menos de '+eur(med(amts,.9)))}</div>
+  ${proj?`<div class="facts" style="margin-top:10px"><div>${proj}</div></div>`:''}
+  <div class="grid2"><div><h2>TICKET MEDIO POR HORA</h2><div class="card pad">${barChart(hrsAvg,'n','var(--c1)','€ de media',b=>b.lab)}</div></div>
+  <div><h2>IMPORTE DE LOS PEDIDOS</h2><div class="card pad">${barChart(bins,'n','var(--c3)','pedidos',b=>b.lab)}</div></div></div>
+  <h2>QUÉ SE VENDE A CADA HORA (€)</h2><div class="card pad">${stackedHours(S,cNames,H)}</div>
+  <div class="grid2"><div><h2>REGLA 80/20</h2><div class="card pad"><div style="font-size:34px;font-weight:620;color:#e8c88e">${k80} de ${prods.length}</div><p class="hint" style="margin:6px 0 0">productos hacen el 80% del dinero (${Math.round(k80/Math.max(1,prods.length)*100)}% de la carta).</p>${hbars(prods.slice(0,k80).map(([k,v])=>({name:k,v:v.c,right:eur(v.c)})),'linear-gradient(90deg,#c9a36a,#e8c88e)')}</div></div>
+  <div><h2>MEJOR HORA DE CADA PRODUCTO</h2><div class="card pad">${tbl(['Producto','Hora','Vendidos'],pbest)}</div></div></div>
+  <h2>CAMAREROS A FONDO</h2><div class="card pad">${tbl(['Camarero','Mayor pedido','Mejor hora','Su producto'],wrows)}</div>
+  <h2>CÓMO COBRA CADA CAMARERO</h2><div class="card pad">${stackedRows(prow,payKeys,payCols,eur)}<div class="lgh">${payKeys.map((k,i)=>`<span><i style="background:${payCols[i]}"></i>${k}</span>`).join('')}</div></div>
+  <h2>EFECTIVO Y CAMBIO</h2><div class="kpis">
+    ${kp('CAMBIO ENTREGADO',eur(chTot),cash.length+' cobros en efectivo')}
+    ${kp('CAMBIO MEDIO',cash.length?eur(chTot/cash.length):'—','por cobro en efectivo')}
+    ${kp('PAGOS JUSTOS',cash.length?Math.round(justos/cash.length*100)+'%':'—',justos+' sin cambio')}
+    ${kp('TICKETS',eur(S.tkTot),(S.tot?Math.round(S.tkTot/S.tot*100):0)+'% de las ventas')}
+    ${kp('PEDIDOS MIXTOS',mx.length,mx.length?'⌀ '+eur(mx.reduce((s,o)=>s+(o.tk||0),0)/mx.length)+' en tickets':'')}
+    ${kp('SOLO TICKETS',tkO.length,tkO.length?'⌀ '+eur(tkO.reduce((s,o)=>s+T(o),0)/tkO.length):'')}</div>
+  ${billB.length?`<h2>BILLETES CON LOS QUE PAGAN EN EFECTIVO</h2><div class="card pad">${barChart(billB,'n','var(--c2)','cobros',b=>b.lab)}</div>`:''}
+  <h2>LA CAJA</h2><div class="kpis">
+    ${kp('TIEMPO MEDIO DE COBRO',waits.length?mm(waits.reduce((s,x)=>s+x,0)/waits.length):'—','desde el pedido hasta el cobro')}
+    ${kp('MÁS TIEMPO ESPERANDO',old?mm(Date.now()-old):'—',S.cashPend.length+' pendientes ahora')}
+    ${kp('COBROS EN CAJA',pd.length,eur(pd.reduce((s,o)=>s+col(o),0)))}</div>
+  ${brows?`<div class="card pad" style="margin-top:10px">${tbl(['Cajero','Cobros','Importe','Tiempo medio'],brows)}</div>`:''}
+  <div class="grid2"><div><h2>CLIENTES QUE MÁS GASTAN</h2><div class="card pad">${hbars(cl.map(c=>({name:c.name,v:c.c,right:eur(c.c),sub:c.n+' pedidos'})),'linear-gradient(90deg,#c9a36a,#e8c88e)')}<p class="hint" style="margin:8px 0 0">${named} de ${n} pedidos llevan nombre (${Math.round(named/n*100)}%) · ${Object.keys(cu).length} nombres distintos</p></div></div>
+  <div><h2>NOTAS MÁS PEDIDAS</h2><div class="card pad">${hbars(nl,'linear-gradient(90deg,#c9a36a,#e8c88e)')}</div>
+  <h2>OTROS DATOS</h2><div class="card pad">${tbl(['',''],`<tr><td>Anulados</td><td class="r">${vo.length} · ${eur(voT)}</td></tr><tr><td>Donativos</td><td class="r">${dn.length} · ${eur(dnT)}</td></tr><tr><td>Donativo medio</td><td class="r">${dn.length?eur(dnT/dn.length):'—'}</td></tr><tr><td>Unidades por categoría</td><td class="r">${bev||'—'}</td></tr>`)}</div></div></div>`;
+}
 function repBody(S){
   const n=S.L.length,Dp=deep(S),hm=t=>t?hm2(t):'—';
   const dur=S.first?Math.max(.25,(S.last-S.first)/3600000):0;
@@ -177,6 +276,7 @@ function repBody(S){
   <div class="grid2"><div><h2>PRODUCTOS ESTRELLA</h2><div class="card pad">${hbars(pl,'linear-gradient(90deg,#c9a36a,#e8c88e)')}</div></div>
   <div><h2>SE PIDEN JUNTOS</h2><div class="card pad">${hbars(cb,'linear-gradient(90deg,#c9a36a,#e8c88e)')}</div>
   <h2>PRODUCTOS POR PEDIDO</h2><div class="card pad">${barChart(szB,'n','var(--c3)','pedidos',b=>b.lab+(b.t?' uds':' ud'))}</div></div></div>
+  ${more(S,Dp)}
   ${facts.length?`<h2>DATOS CURIOSOS</h2><div class="facts">${facts.map(f=>`<div>${f}</div>`).join('')}</div>`:''}`;
 }
 function share(){
