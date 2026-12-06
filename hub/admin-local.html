@@ -44,13 +44,16 @@ const live=o=>!o.void;
 const col=o=>o.pay==='mixto'&&o.rm&&o.rm!=='efectivo'?(o.tk||0):o.total+(o.don||0);
 function stats(){
   const L=D.orders.filter(live),sum=a=>a.reduce((s,o)=>s+o.total+(o.don||0),0);
-  const pays={},ws={},items={},hrs={};
+  const pays={},ws={},items={},hrs={},hrsN={},cats={},catOf={};let units=0,tkTot=0,donN=0,big=null;
+  (D.menu||[]).forEach(c=>(c.items||[]).forEach(i=>catOf[i.n]=c.name));
   L.forEach(o=>{const T=o.total+(o.don||0),ad=(k,c)=>{(pays[k]=pays[k]||{n:0,c:0}).n++;pays[k].c+=c};if(o.pay==='mixto'){ad('ticket',o.tk||0);ad(o.rm||'efectivo',T-(o.tk||0))}else ad(o.pay||'—',T);
     const w=o.w||'?';(ws[w]=ws[w]||{n:0,c:0}).n++;ws[w].c+=o.total+(o.don||0);
-    (o.items||[]).forEach(i=>{(items[i.n]=items[i.n]||{q:0,c:0}).q+=i.q;items[i.n].c+=i.q*i.p});
-    const h=new Date(o.ts).getHours();hrs[h]=(hrs[h]||0)+o.total+(o.don||0)});
+    (o.items||[]).forEach(i=>{(items[i.n]=items[i.n]||{q:0,c:0}).q+=i.q;items[i.n].c+=i.q*i.p;units+=i.q;const cn=catOf[i.n]||'Otros';(cats[cn]=cats[cn]||{q:0,c:0}).q+=i.q;cats[cn].c+=i.q*i.p});
+    tkTot+=(o.pay==='ticket'?T:(o.tk||0));if(o.don)donN++;if(!big||T>big.c)big={c:T,ts:o.ts,w:o.w};
+    const h=new Date(o.ts).getHours();hrs[h]=(hrs[h]||0)+o.total+(o.don||0);hrsN[h]=(hrsN[h]||0)+1});
   const cashPend=L.filter(o=>(o.pay==='efectivo'||o.pay==='ticket'||o.pay==='mixto')&&!o.paid),cashDone=L.filter(o=>(o.pay==='efectivo'||o.pay==='ticket'||o.pay==='mixto')&&o.paid);
-  return{L,tot:sum(L),don:L.reduce((s,o)=>s+(o.don||0),0),pays,ws,items,hrs,cashPend,cashDone,voided:D.orders.length-L.length};
+  const ts=L.map(o=>o.ts).sort((a,b)=>a-b);
+  return{units,tkTot,donN,big,cats,hrsN,first:ts[0]||0,last:ts[ts.length-1]||0,L,tot:sum(L),don:L.reduce((s,o)=>s+(o.don||0),0),pays,ws,items,hrs,cashPend,cashDone,voided:D.orders.length-L.length};
 }
 const PN={efectivo:'Efectivo',tarjeta:'Tarjeta',bizum:'Bizum',ticket:'Tickets'};
 function repBody(S){
@@ -58,6 +61,9 @@ function repBody(S){
   const top=Object.entries(S.items).sort((a,b)=>b[1].q-a[1].q).slice(0,10),mx=top[0]?top[0][1].q:1;
   const hs=Object.keys(S.hrs).map(Number).sort((a,b)=>a-b),hmax=Math.max(1,...Object.values(S.hrs));
   const goal=D.goal?Math.min(100,S.tot/D.goal*100):0;
+  const hm=t=>t?new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):'—';
+  const dur=S.first?Math.max(1,(S.last-S.first)/3600000):0,peak=hs.reduce((b,h)=>S.hrs[h]>(S.hrs[b]??-1)?h:b,hs[0]);
+  const cats=Object.entries(S.cats).sort((a,b)=>b[1].c-a[1].c),all=Object.entries(S.items).sort((a,b)=>b[1].c-a[1].c);
   return `  <h2>RESUMEN</h2><div class="kpis">
     <div class="kpi g"><small>VENTAS</small><b>${eur(S.tot)}</b><span>${n} pedidos${S.voided?' · '+S.voided+' anulados':''}</span></div>
     <div class="kpi"><small>TICKET MEDIO</small><b>${n?eur(S.tot/n):'—'}</b></div>
@@ -65,10 +71,19 @@ function repBody(S){
     <div class="kpi"><small>POR COBRAR EN CAJA</small><b>${eur(S.cashPend.reduce((s,o)=>s+col(o),0))}</b><span>${S.cashPend.length} tickets</span></div>
     <div class="kpi"><small>COBRADO EN CAJA</small><b>${eur(S.cashDone.reduce((s,o)=>s+col(o),0))}</b><span>${S.cashDone.length} tickets</span></div></div>
   ${D.goal?`<div class="card" style="margin-top:12px;padding:12px 14px"><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mut)"><span>Objetivo ${eur(D.goal)}</span><span>${Math.round(goal)}%</span></div><div style="height:10px;background:var(--s3);border-radius:5px;margin-top:8px"><div class="bar" style="width:${goal}%;height:10px;border-radius:5px"></div></div></div>`:''}
+  <h2>MÁS DATOS</h2><div class="kpis">
+    <div class="kpi"><small>UNIDADES VENDIDAS</small><b>${S.units}</b><span>${n?(S.units/n).toFixed(1).replace('.',','):'0'} por pedido</span></div>
+    <div class="kpi"><small>HORA PUNTA</small><b>${peak!=null?peak+'h':'—'}</b><span>${peak!=null?eur(S.hrs[peak])+' · '+S.hrsN[peak]+' pedidos':''}</span></div>
+    <div class="kpi"><small>PRIMER · ÚLTIMO PEDIDO</small><b style="font-size:22px">${hm(S.first)} – ${hm(S.last)}</b><span>${dur?dur.toFixed(1).replace('.',',')+' h · '+(n/dur).toFixed(1).replace('.',',')+' pedidos/h':''}</span></div>
+    <div class="kpi"><small>PEDIDO MÁS GRANDE</small><b>${S.big?eur(S.big.c):'—'}</b><span>${S.big?esc(S.big.w||'?')+' · '+hm(S.big.ts):''}</span></div>
+    <div class="kpi"><small>PAGADO CON TICKETS</small><b>${eur(S.tkTot)}</b></div>
+    <div class="kpi"><small>PEDIDOS CON DONATIVO</small><b>${S.donN}</b><span>${n?Math.round(S.donN/n*100):0}% de los pedidos</span></div></div>
+  <div class="grid2"><div><h2>VENTAS POR CATEGORÍA</h2><div class="card"><table><tbody>${cats.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v.q} uds</td><td class="r">${eur(v.c)}</td><td class="r" style="color:var(--mut)">${S.tot?Math.round(v.c/S.tot*100):0}%</td></tr>`).join('')||'<tr><td class="hint">Sin pedidos</td></tr>'}</tbody></table></div></div>
+  <div><h2>INGRESOS POR PRODUCTO</h2><div class="card"><table><tbody>${all.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v.q} uds</td><td class="r">${eur(v.c)}</td></tr>`).join('')||'<tr><td class="hint">Sin pedidos</td></tr>'}</tbody></table></div></div></div>
   <div class="grid2"><div><h2>FORMA DE COBRO</h2><div class="card"><table><tbody>${Object.entries(S.pays).map(([k,v])=>`<tr><td>${PN[k]||k}</td><td class="r">${v.n}</td><td class="r">${eur(v.c)}</td></tr>`).join('')||'<tr><td class="hint">Sin pedidos</td></tr>'}</tbody></table></div></div>
-  <div><h2>POR CAMARERO</h2><div class="card"><table><tbody>${Object.entries(S.ws).sort((a,b)=>b[1].c-a[1].c).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v.n}</td><td class="r">${eur(v.c)}</td></tr>`).join('')||'<tr><td class="hint">Sin pedidos</td></tr>'}</tbody></table></div></div></div>
+  <div><h2>POR CAMARERO</h2><div class="card"><table><tbody>${Object.entries(S.ws).sort((a,b)=>b[1].c-a[1].c).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v.n} ped.</td><td class="r" style="color:var(--mut)">⌀ ${eur(v.c/v.n)}</td><td class="r">${eur(v.c)}</td></tr>`).join('')||'<tr><td class="hint">Sin pedidos</td></tr>'}</tbody></table></div></div></div>
   <div class="grid2"><div><h2>MÁS VENDIDO</h2><div class="card"><table><tbody>${top.map(([k,v])=>`<tr><td style="width:40%">${esc(k)}</td><td><div class="bar" style="width:${v.q/mx*100}%"></div></td><td class="r">${v.q}</td></tr>`).join('')||'<tr><td class="hint">Sin pedidos</td></tr>'}</tbody></table></div></div>
-  <div><h2>POR HORA</h2><div class="card" style="padding-bottom:26px"><div class="hrs">${hs.map(h=>`<div style="height:${S.hrs[h]/hmax*100}%" title="${eur(S.hrs[h])}"><i>${h}h</i></div>`).join('')||'<span class="hint">Sin pedidos</span>'}</div></div></div></div>`;
+  <div><h2>POR HORA</h2><div class="card" style="padding-bottom:26px"><div class="hrs">${hs.map(h=>`<div style="height:${S.hrs[h]/hmax*100}%" title="${eur(S.hrs[h])} · ${S.hrsN[h]} pedidos"><i>${h}h</i></div>`).join('')||'<span class="hint">Sin pedidos</span>'}</div></div></div></div>`;
 }
 function share(){
   const S=stats(),css=document.querySelector('style').textContent,hora=new Date().toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'});
