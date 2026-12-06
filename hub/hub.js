@@ -163,6 +163,7 @@ server.on('upgrade',(req,socket)=>{
   const relay=raw=>{
     if(role==='hub'){fromPeer(raw,pobj);return}
     raw=remember(raw,role);
+    if(role==='barra'){try{const m=JSON.parse(raw);if(m.t==='order'&&m.o&&m.o.id)log('🧾 pedido #'+String(m.o.num).padStart(3,'0'),'·',m.w||m.o.w||'?','·',(m.o.items||[]).map(i=>i.q+'× '+i.n).join(', '),'· total',m.o.total)}catch{}}
     noteRecent(raw,role);track(raw,role);deliverLocal(raw,role,c);toPeers(raw);
   };
   const onData=d=>{
