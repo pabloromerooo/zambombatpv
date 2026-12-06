@@ -1150,7 +1150,7 @@ function askPay(total,onPick){
       $('[data-ok]',m).onclick=()=>pick(tk>0?'mixto':'efectivo',gv,tk,tk>0?'efectivo':'');
     };
     if(k==='efectivo'){cashStep(T,0);return}
-    /* tickets: todo en tickets o una parte (el resto se paga en efectivo) */
+    /* tickets: todo en tickets o una parte (el resto en efectivo o tarjeta) */
     let tk=T;const tOpts=[...new Set([1,2,5,10,20].filter(a=>a<T))];
     m.innerHTML=`<div class="sheet"><button class="x" aria-label="Cerrar">${ICON.x}</button><h2>Tickets</h2><div class="paytot">${eur(T)}</div>
       <p class="hint" style="text-align:center;margin:0">¿Cuánto pagan en tickets?</p><div class="qa"><button data-t="${T}" class="sel">Todo</button>${tOpts.map(a=>`<button data-t="${a}">${a} €</button>`).join('')}</div>
@@ -1159,7 +1159,7 @@ function askPay(total,onPick){
     $('.x',m).onclick=m.close;
     const updT=()=>{const el=$('[data-c]',m),ok=$('[data-ok]',m);
       if(tk>=T){el.innerHTML='<b>Todo en tickets</b>';ok.textContent='Enviar a caja';ok.disabled=false}
-      else if(tk>0){el.innerHTML=`Resto en efectivo<b>${eur(R(T-tk))}</b>`;ok.textContent='Continuar';ok.disabled=false}
+      else if(tk>0){el.innerHTML=`Resto (efectivo o tarjeta)<b>${eur(R(T-tk))}</b>`;ok.textContent='Continuar';ok.disabled=false}
       else{el.innerHTML='Escribe cuánto pagan en tickets';ok.disabled=true}};
     $$('[data-t]',m).forEach(x=>x.onclick=()=>{$$('[data-t]',m).forEach(y=>y.classList.toggle('sel',y===x));tk=+x.dataset.t;$('[data-tv]',m).value='';updT();buzz(8)});
     $('[data-tv]',m).oninput=e=>{const v=parseFloat(String(e.target.value).replace(',','.'));$$('[data-t]',m).forEach(y=>y.classList.remove('sel'));tk=isFinite(v)&&v>0?Math.min(R(v),T):0;updT()};
