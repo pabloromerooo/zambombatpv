@@ -79,7 +79,12 @@
    "name": "Comida",
    "items": [
     {
-     "n": "Berza Jerezana/Menudo",
+     "n": "Berza Jerezana",
+     "p": 4,
+     "k": "c"
+    },
+    {
+     "n": "Menudo",
      "p": 4,
      "k": "c"
     },
