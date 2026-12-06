@@ -5,11 +5,26 @@
    "items": [
     {
      "n": "Agua",
-     "p": 1.5,
+     "p": 1,
      "k": "b"
     },
     {
      "n": "Refresco",
+     "p": 1.5,
+     "k": "b"
+    },
+    {
+     "n": "Fuze Tea",
+     "p": 1.5,
+     "k": "b"
+    },
+    {
+     "n": "Aquarius",
+     "p": 1.5,
+     "k": "b"
+    },
+    {
+     "n": "Bebida energética",
      "p": 1.5,
      "k": "b"
     },
@@ -19,12 +34,22 @@
      "k": "b"
     },
     {
+     "n": "Maceta de cerveza",
+     "p": 3,
+     "k": "b"
+    },
+    {
      "n": "Copa de Vino",
      "p": 2,
      "k": "b"
     },
     {
-     "n": "Anís",
+     "n": "Bono copita de vino (9+1)",
+     "p": 18,
+     "k": "b"
+    },
+    {
+     "n": "Anís Chinchón",
      "p": 2,
      "k": "b"
     },
@@ -34,13 +59,18 @@
      "k": "b"
     },
     {
+     "n": "Botella de Oloroso",
+     "p": 14,
+     "k": "b"
+    },
+    {
      "n": "Copa Croft Twist",
-     "p": 4,
+     "p": 3.5,
      "k": "b"
     },
     {
      "n": "Botella Croft Twist",
-     "p": 13,
+     "p": 12,
      "k": "b"
     }
    ]
@@ -90,7 +120,7 @@
     },
     {
      "n": "Paquete de papas",
-     "p": 2,
+     "p": 1.5,
      "k": "c"
     },
     {
@@ -114,17 +144,27 @@
      "k": "c"
     },
     {
+     "n": "Chocolate",
+     "p": 1.5,
+     "k": "c"
+    },
+    {
      "n": "Carmelitas",
      "p": 1.5,
      "k": "c"
     },
     {
      "n": "Promo Anís+Dulce",
-     "p": 2,
+     "p": 2.5,
      "k": "c"
     },
     {
-     "n": "Pestiños",
+     "n": "Pestiños (bandeja)",
+     "p": 5,
+     "k": "c"
+    },
+    {
+     "n": "Roscos con azúcar (bandeja)",
      "p": 5,
      "k": "c"
     },
