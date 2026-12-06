@@ -44,6 +44,10 @@ Puedes tener dos (o más) ordenadores con el servidor encendido. Se reenvían lo
 4. Si recargas la app con su servidor caído, tienes que abrir la dirección del que siga vivo.
 5. Hace falta Node 22 o superior en los dos. Con un router, reserva una IP fija para cada ordenador para que las direcciones no cambien.
 
+## Compartir el informe
+
+En el panel (`/admin`), el botón **Compartir informe** crea un archivo HTML con el resumen (ventas, forma de cobro, por camarero, más vendido, por hora). Va sin PIN ni controles: se puede mandar por WhatsApp o correo y se abre en cualquier móvil u ordenador, sin internet del evento. Es una foto del momento en que lo generas.
+
 ## Varias cocinas y varias cajas
 
 Puedes tener todas las que quieras: el servidor numera los pedidos (misma numeración en todas), reenvía lo que marca cada cocina (platos hechos, marchando, listo, anulado) y lo que cobra cada caja, y al conectarse o reconectarse una cocina o caja le reenvía lo ocurrido. Si dos cocinas tocan el mismo pedido a la vez, gana el último cambio. El fondo de caja es de cada dispositivo.
