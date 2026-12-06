@@ -44,6 +44,10 @@ Puedes tener dos (o más) ordenadores con el servidor encendido. Se reenvían lo
 4. Si recargas la app con su servidor caído, tienes que abrir la dirección del que siga vivo.
 5. Hace falta Node 22 o superior en los dos. Con un router, reserva una IP fija para cada ordenador para que las direcciones no cambien.
 
+## Varias cocinas y varias cajas
+
+Puedes tener todas las que quieras: el servidor numera los pedidos (misma numeración en todas), reenvía lo que marca cada cocina (platos hechos, marchando, listo, anulado) y lo que cobra cada caja, y al conectarse o reconectarse una cocina o caja le reenvía lo ocurrido. Si dos cocinas tocan el mismo pedido a la vez, gana el último cambio. El fondo de caja es de cada dispositivo.
+
 ## Notas
 
 - La tablet debe estar enchufada y con Termux abierto (`start.sh` usa `termux-wake-lock`). Desactiva el ahorro de batería de Termux.

@@ -1496,14 +1496,24 @@ function kChip(){
   b.textContent='💰 '+eur(t.c/100)+(g?' / '+eur(g).replace(/,00/,''):'');
   b.style.background=g?`linear-gradient(90deg,rgba(63,191,139,.35) ${p}%,var(--s2) ${p}%)`:'';
 }
+function kMerge(m){
+  if(m.t!=='status'||!m.id)return;
+  const o=byId.get(m.id);if(!o||!m.u||m.u<=(o.u||0))return;
+  o.u=m.u;
+  if(m.st==='void')o.st='void';
+  else{o.st=m.st||o.st;o.go=m.go||null;o.sd=m.sd||{};if(Array.isArray(m.mk))o.mk=m.mk;if(o.st==='done')o.doneAt=o.doneAt||Date.now();else delete o.doneAt}
+  DB.put(o);renderKitchen();const c=$(`.card[data-id="${CSS.escape(o.id)}"]`);if(c)kPaint(c,o);kChip();
+}
 function kHandle(m,reply){
+  if(m&&m.rp)reply=()=>{};                         // reenvío del servidor al reconectar: no contestar
+  if(m&&m.src==='cocina'){kMerge(m);return}        // otra cocina: sincronizar estado
   if(!m||m.src!=='barra')return;const now=Date.now();
   if(m.dev){const s=seen.get(m.dev);seen.set(m.dev,{dev:m.dev,w:m.w||(s&&s.w)||'?',last:now})}
   if(m.t==='ping'){
     const st=[];(m.open||[]).forEach(id=>{const o=byId.get(id);if(o)st.push(stat(o))});
     const t=kTotals();reply({t:'pong',to:m.dev,st,so:[...SOLD],tot:t.c,n:t.n});
   }else if(m.t==='order'&&m.o&&m.o.id){
-    const o=ingest(m.o,m.dev);reply({t:'ack',to:m.dev,id:o.id,num:o.num,st:o.st,go:o.go||null,sd:o.sd||{},mk:o.mk||null});
+    const o=ingest(m.o,m.dev,!!m.rp);reply({t:'ack',to:m.dev,id:o.id,num:o.num,st:o.st,go:o.go||null,sd:o.sd||{},mk:o.mk||null});
   }else if(m.t==='cancel'&&m.id){
     let o=byId.get(m.id);
     if(!o){o={id:m.id,num:null,w:'',items:[],total:0,ts:now,rcv:now,st:'void',sd:{}};byId.set(o.id,o);orders.push(o);DB.put(o);reply({t:'status',to:m.dev,id:o.id,num:null,st:'void'})}
@@ -1517,11 +1527,12 @@ function kHandle(m,reply){
   }
   kPill();
 }
-function ingest(o,dev){
+function ingest(o,dev,quiet){
   let r=byId.get(o.id);if(r)return r;
-  r={id:o.id,num:nextNum++,w:o.w,items:o.items,total:o.total,d:o.d||0,tb:o.tb||'',dev:dev||'',ts:o.ts,rcv:Date.now(),st:'new',go:null,sd:{},mk:o.items.map(()=>0)};
+  const num=o.num!=null?o.num:nextNum;nextNum=Math.max(nextNum,num+1);
+  r={id:o.id,num,w:o.w,items:o.items,total:o.total,d:o.d||0,tb:o.tb||'',dev:dev||'',ts:o.ts,rcv:Date.now(),st:'new',go:null,sd:{},mk:o.items.map(()=>0)};
   if(!hasKit(r)){r.st='done';r.doneAt=Date.now();r.go=r.doneAt;r.sd={c:r.doneAt};orders.push(r);byId.set(r.id,r);DB.put(r);kChip();return r} // solo bebidas: las sirve el camarero
-  orders.push(r);byId.set(r.id,r);DB.put(r);renderKitchen(r.id);ringNew();return r;
+  orders.push(r);byId.set(r.id,r);DB.put(r);renderKitchen(r.id);if(!quiet)ringNew();return r;
 }
 function cardEl(o,fresh){
   const kit=o.items.filter(i=>(i.k||'c')!=='b'),bev=o.items.filter(i=>(i.k||'c')==='b');
@@ -1582,19 +1593,19 @@ function kMake(id,i,d){
   if(!o.mk)o.mk=o.items.map(()=>0);
   const n=Math.max(0,Math.min(o.items[i].q,(o.mk[i]||0)+d));if(n===(o.mk[i]||0))return;
   o.mk[i]=n;const first=!o.go&&d>0;if(first)o.go=Date.now();
-  DB.put(o);buzz(d>0?18:10);Net.send({t:'status',id:o.id,num:o.num,st:o.st,go:o.go||null,sd:o.sd||{},mk:o.mk});
+  DB.put(o);buzz(d>0?18:10);Net.send({t:'status',id:o.id,num:o.num,st:o.st,go:o.go||null,sd:o.sd||{},mk:o.mk,u:(o.u=Date.now())});
   if(first){renderKitchen();return}
   const c=$(`.card[data-id="${CSS.escape(id)}"]`);if(c)kPaint(c,o);kChip();
 }
 function startOrder(id){
   const o=byId.get(id);if(!o||o.st!=='new'||o.go)return;
-  o.go=Date.now();DB.put(o);buzz(25);Net.send({t:'status',id:o.id,num:o.num,st:o.st,go:o.go,sd:o.sd||{}});renderKitchen();
+  o.go=Date.now();DB.put(o);buzz(25);Net.send({t:'status',id:o.id,num:o.num,st:o.st,go:o.go,sd:o.sd||{},u:(o.u=Date.now())});renderKitchen();
 }
 function markStation(id,s){
   const o=byId.get(id);if(!o||o.st!=='new')return;
   if(!o.go)o.go=Date.now();o.sd=o.sd||{};o.sd[s]=Date.now();o.mk=o.items.map(i=>i.q);
   const all=stOf(o).every(x=>o.sd[x]);if(all){o.st='done';o.doneAt=Date.now()}
-  DB.put(o);buzz(30);Net.send({t:'status',id:o.id,num:o.num,st:o.st,go:o.go,sd:o.sd,mk:o.mk});
+  DB.put(o);buzz(30);Net.send({t:'status',id:o.id,num:o.num,st:o.st,go:o.go,sd:o.sd,mk:o.mk,u:(o.u=Date.now())});
   const c=$(`.card[data-id="${CSS.escape(id)}"]`);if(c&&!visibleIn(o))c.classList.add('out');
   setTimeout(()=>renderKitchen(),290);
   toast(`#${pad(o.num)} ${all?'entregado':KLAB[s]+' listo'}`,{ms:6000,action:['DESHACER',()=>undo(id,s)]});
@@ -1602,11 +1613,11 @@ function markStation(id,s){
 function undo(id,s){
   const o=byId.get(id);if(!o||!(o.st==='done'||(o.sd&&Object.keys(o.sd).length)))return;
   o.sd=o.sd||{};if(s&&o.sd[s])delete o.sd[s];else{const ks=Object.keys(o.sd).sort((a,b)=>o.sd[b]-o.sd[a]);if(ks.length)delete o.sd[ks[0]]}
-  o.st='new';delete o.doneAt;DB.put(o);Net.send({t:'status',id:o.id,num:o.num,st:'new',go:o.go||null,sd:o.sd});renderKitchen();
+  o.st='new';delete o.doneAt;DB.put(o);Net.send({t:'status',id:o.id,num:o.num,st:'new',go:o.go||null,sd:o.sd,u:(o.u=Date.now())});renderKitchen();
 }
 function voidOrder(id){
   const o=byId.get(id);if(!o||o.st==='void')return;
-  o.st='void';DB.put(o);Net.send({t:'status',id:o.id,num:o.num,st:'void'});renderKitchen();toast(`#${pad(o.num)} anulado`,{kind:'warn'});
+  o.st='void';DB.put(o);Net.send({t:'status',id:o.id,num:o.num,st:'void',u:(o.u=Date.now())});renderKitchen();toast(`#${pad(o.num)} anulado`,{kind:'warn'});
 }
 /* ---------- avisos rápidos a camareros ---------- */
 function openMsg(toDev,tag){
@@ -1750,13 +1761,14 @@ function cPong(reply,dev){
 }
 function cHandle(m,reply){
   if(!m)return;
+  if(m.rp)reply=()=>{};                              // reenvío del servidor al reconectar: no contestar
   if(m.src==='barra'){
     if(m.dev)cSeen.set(m.dev,{w:m.w||'?',t:Date.now()});
     if(m.t==='order'&&m.o&&m.o.id){
       if(!viaCaja(m.o.pay))return;
       if(!byId.get(m.o.id)){
-        const x=m.o,o={id:x.id,w:x.w,items:x.items,total:x.total,don:x.d||0,tb:x.tb||'',ts:x.ts,rcv:Date.now(),dev:m.dev||'',gv:x.gv||0,tk:x.tk||0,rm:x.rm||'',paid:!!x.p,pay:x.pay,st:'open',num:null};
-        orders.push(o);byId.set(o.id,o);DB.put(o);if(!o.paid){chimeReady()}
+        const x=m.o,o={id:x.id,w:x.w,items:x.items,total:x.total,don:x.d||0,tb:x.tb||'',ts:x.ts,rcv:Date.now(),dev:m.dev||'',gv:x.gv||0,tk:x.tk||0,rm:x.rm||'',paid:!!x.p,pay:x.pay,st:'open',num:x.num!=null?x.num:null};
+        orders.push(o);byId.set(o.id,o);DB.put(o);if(!o.paid&&!m.rp){chimeReady()}
       }
       cPong(reply,m.dev);cRender();
     }else if(m.t==='ping'){cPong(reply,m.dev)}
@@ -1764,7 +1776,7 @@ function cHandle(m,reply){
     else if(m.t==='cvoid'&&m.id){
       const o=byId.get(m.id);
       if(o&&o.st!=='void'){o.st='void';DB.put(o);
-        if(o.paid){chimeReady();const mm=modal(`<h2>Pedido anulado</h2><p style="font-size:20px;line-height:1.35">El pedido de <b>${esc(wLabel(o.w))}</b>${o.tb?' ('+esc(o.tb)+')':''} se ha anulado y ya estaba cobrado. <b>Hay que devolver ${eur(cDue(o))}.</b></p><button class="btn pri full" data-ok style="height:56px">Entendido</button>`);$('[data-ok]',mm).onclick=mm.close}}
+        if(o.paid&&!m.rp){chimeReady();const mm=modal(`<h2>Pedido anulado</h2><p style="font-size:20px;line-height:1.35">El pedido de <b>${esc(wLabel(o.w))}</b>${o.tb?' ('+esc(o.tb)+')':''} se ha anulado y ya estaba cobrado. <b>Hay que devolver ${eur(cDue(o))}.</b></p><button class="btn pri full" data-ok style="height:56px">Entendido</button>`);$('[data-ok]',mm).onclick=mm.close}}
       cRender();cPong(reply,m.dev);
     }
   }else if(m.src==='cocina'){

@@ -25,6 +25,31 @@ const norm=s=>String(s||'').trim().toLowerCase();
 const bizumOn=name=>{const n=norm(name),o=Object.keys(local.bizum).find(k=>norm(k)===n);if(o)return !!local.bizum[o];return(cfg().bizum||[]).some(x=>norm(x)===n)};
 /* libro de pedidos: se rellena con los mensajes que pasan por el servidor */
 let ledger=readJ(LEDGER,{}),lsave=0;
+const SYNC=path.join(DATA,'sync.json');
+let sync=readJ(SYNC,{n:0,nums:{},log:{}}),ssv=0;if(!sync.nums)sync={n:0,nums:{},log:{}};
+const saveSync=()=>{clearTimeout(ssv);ssv=setTimeout(()=>writeJ(SYNC,sync),1500)};
+/* Sincronía entre varias cocinas y cajas: el servidor numera los pedidos y guarda el último mensaje de cada tipo por pedido,
+   para reenviarlo a quien se conecte o reconecte tarde. */
+function remember(raw,src){
+  let m;try{m=JSON.parse(raw)}catch{return raw}
+  if(!m||typeof m!=='object')return raw;
+  let id=m.id,out=raw;
+  if(m.t==='order'&&m.o&&m.o.id){
+    id=m.o.id;let n=sync.nums[id];
+    if(n==null){n=m.o.num!=null?m.o.num:sync.n+1;sync.nums[id]=n}
+    if(n>sync.n)sync.n=n;
+    if(m.o.num!==n){m.o.num=n;out=JSON.stringify(m)}
+  }
+  if(id&&['order','status','cash','name','cvoid','cancel','rush'].includes(m.t)&&!(m.t==='status'&&!m.u)){
+    (sync.log[id]=sync.log[id]||{})[m.t]=out;saveSync();
+  }
+  return out;
+}
+const REPLAY={cocina:['order','status','name','cancel','rush'],caja:['order','cash','name','cvoid']};
+function replayTo(c){
+  const kinds=REPLAY[c.role];if(!kinds)return;
+  Object.values(sync.log).forEach(e=>kinds.forEach(k=>{if(e[k]){try{const m=JSON.parse(e[k]);m.rp=1;wsSend(c,JSON.stringify(m))}catch{}}}));
+}
 const saveLedger=()=>{clearTimeout(lsave);lsave=setTimeout(()=>writeJ(LEDGER,ledger),1500)};
 function track(raw,src){
   let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;
@@ -73,7 +98,7 @@ const server=http.createServer((req,res)=>{
           const m=Array.isArray(j.menu)?j.menu.map(c=>({name:String(c.name||'').trim().slice(0,40),items:(Array.isArray(c.items)?c.items:[]).map(i=>({n:String(i.n||'').trim().slice(0,60),p:Math.round((+i.p||0)*100)/100,k:i.k==='b'?'b':'c'})).filter(i=>i.n&&i.p>=0)})).filter(c=>c.name&&c.items.length):[];
           if(!m.length)return send(res,400,'{"error":"la carta está vacía"}');
           local.menu=m;if(j.goal!=null)local.goal=Math.max(0,+j.goal||0);writeJ(LOCAL,local);log('Carta actualizada desde el panel ('+m.reduce((a,c)=>a+c.items.length,0)+' productos)');return send(res,200,'{"ok":true}')}
-        if(p==='/api/admin/reset'&&j.confirm===true){ledger={};writeJ(LEDGER,ledger);log('Datos de la noche borrados');return send(res,200,'{"ok":true}')}
+        if(p==='/api/admin/reset'&&j.confirm===true){ledger={};writeJ(LEDGER,ledger);sync={n:0,nums:{},log:{}};writeJ(SYNC,sync);log('Datos de la noche borrados');return send(res,200,'{"ok":true}')}
         send(res,400,'{"error":"petición no válida"}')});
     }
     return send(res,404,'no');
@@ -100,12 +125,13 @@ const wsSend=(c,s)=>{try{c.socket.write(frame(1,s))}catch{}};
 const HID=crypto.randomBytes(4).toString('hex');let SEQ=0;const seen=new Set(),peers=new Set();
 const mark=id=>{seen.add(id);if(seen.size>6000){const it=seen.values();for(let i=0;i<2000;i++)seen.delete(it.next().value)}};
 const toPeers=raw=>{const id=HID+(++SEQ);mark(id);const w=JSON.stringify({h:id,m:raw});peers.forEach(p=>p.send(w))};
-const deliverLocal=(raw,src,except)=>clients.forEach(o=>{if(o!==except&&o.role!=='hub'&&(src==='caja'||o.role!==src))wsSend(o,raw)});
+const deliverLocal=(raw,src,except)=>clients.forEach(o=>{if(o!==except&&o.role!=='hub'&&(src==='caja'||src==='cocina'||o.role!==src))wsSend(o,raw)});
 const noteRecent=(raw,src)=>{if(src==='cocina'){try{const m=JSON.parse(raw);if(m.t==='msg'){recent.push({t:Date.now(),raw});recent=recent.slice(-20)}}catch{}}};
 function fromPeer(w,p){
   let o;try{o=JSON.parse(w)}catch{return}
   if(!o||!o.h||seen.has(o.h))return;mark(o.h);
   let src='barra';try{src=JSON.parse(o.m).src||'barra'}catch{}
+  o.m=remember(o.m,src);w=JSON.stringify(o);
   noteRecent(o.m,src);track(o.m,src);deliverLocal(o.m,src,null);
   peers.forEach(q=>{if(q!==p)q.send(w)});
 }
@@ -132,9 +158,11 @@ server.on('upgrade',(req,socket)=>{
   const c={socket,role,dev,buf:Buffer.alloc(0),frag:[],alive:Date.now()};
   clients.add(c);log('＋',role,dev,'· conectados:',clients.size);
   if(role==='barra'){const now=Date.now();recent=recent.filter(x=>now-x.t<120000);recent.forEach(x=>wsSend(c,x.raw))}
+  replayTo(c);
   const pobj={send:s=>wsSend(c,s)};if(role==='hub')peers.add(pobj);
   const relay=raw=>{
     if(role==='hub'){fromPeer(raw,pobj);return}
+    raw=remember(raw,role);
     noteRecent(raw,role);track(raw,role);deliverLocal(raw,role,c);toPeers(raw);
   };
   const onData=d=>{
