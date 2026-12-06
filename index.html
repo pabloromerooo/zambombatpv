@@ -1109,7 +1109,7 @@ const viaCaja=p=>p==='efectivo'||p==='ticket'||p==='mixto';
 const PAYN=k=>k==='mixto'?['Tickets + efectivo','🎟️']:PAYS[k];
 const cashOf=o=>o.pay==='efectivo'?R2(o.total+(o.don||0)):(o.pay==='mixto'&&(o.rm||'efectivo')==='efectivo')?R2(o.total+(o.don||0)-(o.tk||0)):0;
 const mixRest=o=>R2(o.total+(o.don||0)-(o.tk||0));
-const bizumOK=()=>{const s=getSess()||{};return s.role==='admin'||!!s.bizum};
+const bizumOK=()=>false; // Bizum retirado como forma de pago (los pedidos antiguos con Bizum se siguen mostrando)
 const givenOf=(o,i)=>(o.g&&o.g[i])||0;
 const isDrink=it=>(it.k||'c')==='b';
 const itemDone=(o,i)=>givenOf(o,i)>=o.items[i].q||(!isDrink(o.items[i])&&o.st==='done');
@@ -1804,7 +1804,7 @@ function cFloatAsk(first){
 function cHelp(){
   const m=modal(`<h2>Cómo funciona la caja</h2><div style="font-size:14.5px;line-height:1.45;text-align:left">
   <p><b>1. Al empezar</b> apunta el <b>fondo de caja</b> (toca el cuadro «EN EL CAJÓN»). Es el dinero que ya hay para dar cambio.</p>
-  <p><b>2. Llegan pedidos</b> de las barras cuando pagan en efectivo, tickets o mixto. Pagos con tarjeta o Bizum no pasan por aquí.</p>
+  <p><b>2. Llegan pedidos</b> de las barras cuando pagan en efectivo, tickets o mixto. Los pagos con tarjeta no pasan por aquí.</p>
   <p><b>3. Cada tarjeta</b> dice lo que hay que <b>COBRAR</b>, lo que te <b>DAN</b> el camarero y lo que tienes que <b>DEVOLVER</b>. Prepara ese cambio.</p>
   <p><b>4. Pedidos «JUSTOS»</b> (sin cambio) salen abajo en filas pequeñas.</p>
   <p><b>5. Pulsa COBRADO ✔</b> cuando tengas el dinero. Pasa a «Cobrados» y se suma al cajón. Si te equivocas, «Deshacer cobro». ✎ corrige lo que dan.</p>
