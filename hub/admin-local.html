@@ -41,6 +41,7 @@ th{font-size:10.5px;letter-spacing:.12em;color:var(--mut);font-weight:600}
 .szl{display:flex;margin:-2px 34px 0 34px}.szl span{flex:1;text-align:center;color:var(--mut);font-size:11px}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.facts div{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:13px 15px;font-size:14.5px;line-height:1.4;color:var(--mut)}.facts b{color:#e8c88e;font-weight:600}
 #tip{position:fixed;z-index:9;pointer-events:none;background:#241f18;border:1px solid var(--line2);color:var(--tx);font-size:12.5px;padding:7px 10px;border-radius:9px;opacity:0;transition:opacity .1s;max-width:260px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.card tr.ch td{background:rgba(201,163,106,.1);color:#e8c88e;font-weight:600;font-size:12px;letter-spacing:.08em;padding:9px 0}.card tr.ch td:first-child{padding-left:8px}.card tr.ch td:last-child{padding-right:6px}.card tr.z td{color:var(--mut)}.card tr.z b{font-weight:400}
 .lgh{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12.5px;color:var(--mut)}.lgh i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .sr{display:flex;align-items:center;gap:10px;padding:6px 0}.srn{width:78px;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srb{flex:1;height:18px;display:flex;gap:2px;border-radius:5px;overflow:hidden}.srb div{height:100%}
 .card table thead th{padding:8px 0}
@@ -235,6 +236,18 @@ function more(S,Dp){
   <div><h2>NOTAS MÁS PEDIDAS</h2><div class="card pad">${hbars(nl,'linear-gradient(90deg,#c9a36a,#e8c88e)')}</div>
   <h2>OTROS DATOS</h2><div class="card pad">${tbl(['',''],`<tr><td>Anulados</td><td class="r">${vo.length} · ${eur(voT)}</td></tr><tr><td>Donativos</td><td class="r">${dn.length} · ${eur(dnT)}</td></tr><tr><td>Donativo medio</td><td class="r">${dn.length?eur(dnT/dn.length):'—'}</td></tr><tr><td>Unidades por categoría</td><td class="r">${bev||'—'}</td></tr>`)}</div></div></div>`;
 }
+function prodTable(S){
+  const cats=(D.menu||[]).map(c=>({name:c.name,items:(c.items||[]).map(i=>i.n)})),known=new Set(cats.flatMap(c=>c.items)),extra=Object.keys(S.items).filter(n=>!known.has(n));
+  if(extra.length)cats.push({name:'Otros',items:extra});
+  const tu=S.units||1;let rows='';
+  cats.forEach(c=>{
+    const its=c.items.map(n=>({n,q:(S.items[n]||{}).q||0,c:(S.items[n]||{}).c||0})).sort((a,b)=>b.q-a.q||a.n.localeCompare(b.n));
+    if(!its.length)return;const q=its.reduce((s,i)=>s+i.q,0),e=its.reduce((s,i)=>s+i.c,0);
+    rows+=`<tr class="ch"><td>${esc(c.name.toUpperCase())}</td><td class="r">${q} uds</td><td class="r">${eur(e)}</td><td class="r">${S.tot?Math.round(e/S.tot*100):0}%</td></tr>`;
+    rows+=its.map(i=>`<tr class="${i.q?'':'z'}"><td>${esc(i.n)}</td><td class="r"><b>${i.q}</b></td><td class="r">${eur(i.c)}</td><td class="r">${i.q?Math.round(i.q/tu*100)+'%':'—'}</td></tr>`).join('');
+  });
+  return `<table><thead><tr><th>Producto</th><th class="r">Unidades</th><th class="r">Importe</th><th class="r">% uds</th></tr></thead><tbody>${rows}<tr class="ch"><td>TOTAL</td><td class="r">${S.units} uds</td><td class="r">${eur(S.tot)}</td><td class="r"></td></tr></tbody></table>`;
+}
 function repBody(S){
   const n=S.L.length,Dp=deep(S),hm=t=>t?hm2(t):'—';
   const dur=S.first?Math.max(.25,(S.last-S.first)/3600000):0;
@@ -267,6 +280,7 @@ function repBody(S){
     <div class="kpi"><small>COBRADO EN CAJA</small><b>${eur(S.cashDone.reduce((s,o)=>s+col(o),0))}</b><span>${S.cashDone.length} tickets</span></div>
     <div class="kpi"><small>DONATIVOS</small><b>${eur(S.don)}</b><span>${S.donN} pedidos</span></div>
     <div class="kpi"><small>PAGADO CON TICKETS</small><b>${eur(S.tkTot)}</b></div></div>
+  <h2>UNIDADES VENDIDAS DE CADA PRODUCTO</h2><div class="card pad">${prodTable(S)}</div>
   <h2>DINERO ACUMULADO</h2><div class="card pad">${areaChart(Dp.B)}</div>
   <h2>PEDIDOS CADA 15 MINUTOS</h2><div class="card pad">${barChart(Dp.B,'n','var(--c1)','pedidos')}</div>
   <div class="grid2"><div><h2>FORMA DE COBRO</h2><div class="card pad">${donut(pays,eur(pays.reduce((s,p)=>s+p.v,0)),'cobrado')}</div></div>
