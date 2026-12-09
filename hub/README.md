@@ -108,3 +108,22 @@ Si una hora exacta de agotado no se guardó, en el panel (sección "Agotados y r
 4. Un QR solo se cobra una vez: si se vuelve a escanear sale "Este QR ya está cobrado" (en esta barra y, si hay hub, en cualquiera).
 
 Con el hub, los agotados que marca cocina salen ya como "Agotado" en la página del cliente. Si el cliente la abre desde la web (con datos móviles) ve la carta completa. Para que los clientes abran la dirección del hub tienen que estar en el WiFi del hub; imprime un QR con ese enlace para las mesas.
+
+## Dos zambombas distintas en la misma red
+
+Cada zambomba corre como su propio servidor, con su **puerto**, su **código** y su **carpeta de datos** (`--evento`). No comparten pedidos, caja ni estadísticas, y no hay que borrar nada entre una y otra.
+
+```
+# Zambomba A (puerto 8787, datos en hub/data-sanmarcos)
+node hub.js --evento sanmarcos --port 8787 --code solera-1670
+
+# Zambomba B (puerto 8788, datos en hub/data-otra)
+node hub.js --evento otra --port 8788 --code otra-2026
+```
+
+- La primera vez, baja la carta de cada una con `node pull.js EMAIL CONTRASEÑA --evento sanmarcos` (y lo mismo con `otra`). Sin `--evento` se usa la carpeta `hub/data` de siempre, así que tus datos de la noche anterior no se tocan.
+- Los móviles entran con la dirección de **su** zambomba: `http://IP:8787/?c=solera-1670` para una y `http://IP:8788/?c=otra-2026` para la otra. Al ser puertos distintos, cada móvil guarda sus datos por separado y no se mezclan.
+- El panel de cada una está en su puerto: `http://localhost:8787/admin` y `http://localhost:8788/admin` (puedes darles PIN distintos con `--admin-pin`).
+- Usa **códigos y puertos distintos** para cada zambomba. Un móvil con el código de una no puede entrar en la otra.
+- Pueden ir en el mismo ordenador (dos terminales) o en ordenadores distintos.
+- Para el pedido por QR de clientes, el enlace es el de su puerto: `http://IP:8788/pedir`.

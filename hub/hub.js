@@ -3,11 +3,11 @@
    Se ejecuta en la tablet de cocina (Termux) o en cualquier ordenador de la red Wi-Fi local.
    - Sirve la app a los móviles: http://IP:8787
    - Reenvía los mensajes barra <-> cocina por WebSocket (sin internet, sin dependencias).
-   Uso:  node hub.js [--port 8787] [--code solera-1670]        */
+   Uso:  node hub.js [--port 8787] [--code solera-1670] [--evento nombre]        */
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto');
 const arg=(k,d)=>{const i=process.argv.indexOf(k);return i>0&&process.argv[i+1]?process.argv[i+1]:d};
-const ROOT=path.resolve(__dirname,'..'),DATA=path.join(__dirname,'data'),CFG=path.join(DATA,'config.json');
+const ROOT=path.resolve(__dirname,'..'),DATA=path.join(__dirname,(()=>{const e=String(arg('--evento',process.env.HUB_EVENTO||'')).replace(/[^\w-]/g,'');return e?'data-'+e:'data'})()),CFG=path.join(DATA,'config.json');
 const PORT=+(arg('--port',process.env.PORT||8787));
 const cfg0=()=>{try{return JSON.parse(fs.readFileSync(CFG,'utf8'))}catch{return{}}};
 /* la carta/objetivo editados en el panel local mandan sobre lo que baja pull.js */
@@ -222,6 +222,7 @@ setInterval(()=>{const now=Date.now();clients.forEach(c=>{if(now-c.alive>60000){
 
 server.listen(PORT,'0.0.0.0',()=>{
   console.log('\n  SOLERA TPV · servidor local\n');
+  console.log('  Evento:',cfg().event||'(sin nombre)','· datos en hub/'+path.basename(DATA));
   console.log('  Código del evento:',CODE());
   console.log('  Móviles (camareros) →',ips().map(i=>`http://${i}:${PORT}`).join('   ')||'(sin red Wi-Fi todavía)');
   console.log('  Esta tablet (cocina) → http://localhost:'+PORT);
