@@ -34,7 +34,7 @@ const {spawn}=require('child_process');
 const IS_CHILD=process.argv.includes('--child'),ZF=path.join(__dirname,'zambombas.json');
 let zs=IS_CHILD?[]:readJ(ZF,[]);const procs={};
 const saveZ=()=>{try{fs.writeFileSync(ZF,JSON.stringify(zs,null,1))}catch(e){console.log('No se pudo guardar zambombas.json',e.message)}};
-function zStart(z){if(procs[z.slug])return;const c=spawn(process.execPath,[__filename,'--child','--evento',z.slug,'--port',String(z.port),'--code',z.code,'--admin-pin',PIN()],{stdio:'ignore'});procs[z.slug]=c;c.on('exit',()=>{if(procs[z.slug]===c)delete procs[z.slug]});console.log('  Zambomba "'+z.name+'" → puerto '+z.port+' · código '+z.code)}
+function zStart(z){if(procs[z.slug])return;const c=spawn(process.execPath,[__filename,'--child','--evento',z.slug,'--port',String(z.port),'--code',z.code,'--admin-pin',PIN()],{stdio:['ignore','ignore','ignore','ipc']});procs[z.slug]=c;c.on('exit',()=>{if(procs[z.slug]===c)delete procs[z.slug]});console.log('  Zambomba "'+z.name+'" → puerto '+z.port+' · código '+z.code)}
 const zStop=z=>{const c=procs[z.slug];if(c){delete procs[z.slug];try{c.kill()}catch{}}};
 process.on('exit',()=>Object.values(procs).forEach(c=>{try{c.kill()}catch{}}));
 ['SIGINT','SIGTERM'].forEach(sg=>process.on(sg,()=>process.exit(0)));
@@ -246,6 +246,8 @@ server.on('upgrade',(req,socket)=>{
 });
 setInterval(()=>{const now=Date.now();clients.forEach(c=>{if(now-c.alive>60000){c.socket.destroy();return}try{c.socket.write(frame(9,'k'))}catch{}})},20000);
 
+if(IS_CHILD)process.on('disconnect',()=>process.exit(0));
+server.on('error',e=>{if(e.code==='EADDRINUSE'){console.log('\n  El puerto '+PORT+' ya está en uso: casi seguro que el servidor sigue abierto en otra ventana de Terminal.\n  Ciérralo con Ctrl+C en esa ventana, o para todos con:  pkill -f "node hub.js"\n  (y vuelve a arrancar este).\n');process.exit(1)}throw e});
 server.listen(PORT,'0.0.0.0',()=>{
   console.log('\n  SOLERA TPV · servidor local\n');
   console.log('  Evento:',cfg().event||'(sin nombre)','· datos en hub/'+path.basename(DATA));
