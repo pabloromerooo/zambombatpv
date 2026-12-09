@@ -104,7 +104,7 @@ const server=http.createServer((req,res)=>{
       const names=new Map();const add=n=>{if(n&&!names.has(norm(n)))names.set(norm(n),n)};
       Object.values(ledger).forEach(o=>add(o.w));(cfg().bizum||[]).forEach(add);Object.keys(local.bizum).forEach(add);
       return send(res,200,JSON.stringify({event:cfg().event||'',code:CODE(),goal:cfg().goal||0,clients:cl,peers:PEERS(),self:ips().map(i=>i+':'+PORT),
-        menu:cfg().menu||[],menuLocal:Array.isArray(local.menu)&&local.menu.length>0,orders:Object.values(ledger),events:ev,bizum:[...names.values()].sort((a,b)=>a.localeCompare(b)).map(n=>({name:n,on:bizumOn(n)}))}));
+        menu:cfg().menu||[],menuLocal:Array.isArray(local.menu)&&local.menu.length>0,orders:Object.values(ledger),events:ev,kdiag:{sync:Object.values(sync.log||{}).filter(l=>l.status).length,ver:3},bizum:[...names.values()].sort((a,b)=>a.localeCompare(b)).map(n=>({name:n,on:bizumOn(n)}))}));
     }
     if(req.method==='POST'){
       let body='';req.on('data',d=>{body+=d;if(body.length>1e5)req.destroy()});

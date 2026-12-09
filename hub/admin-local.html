@@ -273,7 +273,10 @@ function ops(S,ed){
   /* TIEMPO DE ESPERA EN COCINA */
   const W=S.L.filter(o=>o.doneAt&&o.doneAt>=o.ts&&o.doneAt-o.ts<108e5).map(o=>({o,w:mn(o.doneAt-o.ts),g:o.goAt&&o.goAt>=o.ts?mn(o.goAt-o.ts):null})).sort((a,b)=>a.w-b.w);
   const pend=S.L.filter(o=>!o.doneAt).length;let kit;
-  if(!W.length)kit='<p class="hint" style="padding:18px 0;text-align:center">Aún no hay pedidos terminados en cocina con tiempo registrado.</p>';
+  const G=S.L.filter(o=>o.goAt&&o.goAt>=o.ts&&o.goAt-o.ts<108e5).map(o=>mn(o.goAt-o.ts)),KD=D.kdiag;
+  if(!W.length)kit=`<p class="hint" style="padding:18px 0 6px;text-align:center">No hay ningún pedido con la hora en que cocina lo terminó.</p>
+    <p class="hint" style="margin:0;text-align:left">${!KD?'<b style="color:#e8c88e">El hub sigue arrancado con la versión antigua:</b> ciérralo (Ctrl+C), actualiza el repositorio (<code>git pull</code>) y vuelve a arrancarlo con la misma carpeta de datos.':`Estados de cocina guardados en el hub: <b>${KD.sync}</b> · pedidos con hora de “marchando”: <b>${G.length}</b> de ${S.L.length}. ${KD.sync?'':'El hub de esa noche no llegó a guardar los estados de cocina, así que de esa noche no se pueden recuperar.'}`}</p>
+    ${G.length?`<div class="kpis" style="margin-top:12px"><div class="kpi"><small>HASTA “MARCHANDO”</small><b>${fm(G.reduce((a,b)=>a+b,0)/G.length)}</b><span>media desde que se pide · ${G.length} pedidos</span></div></div>`:''}`;
   else{
     const ws=W.map(x=>x.w),avg=ws.reduce((a,b)=>a+b,0)/ws.length,med=ws[Math.floor(ws.length/2)],p90=ws[Math.min(ws.length-1,Math.floor(ws.length*.9))],mx=W[W.length-1],gs=W.filter(x=>x.g!=null).map(x=>x.g),gav=gs.length?gs.reduce((a,b)=>a+b,0)/gs.length:null;
     const H={};W.forEach(x=>{const h=new Date(x.o.ts).getHours();(H[h]=H[h]||[]).push(x.w)});
