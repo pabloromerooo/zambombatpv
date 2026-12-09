@@ -28,6 +28,7 @@ input{width:100%;background:#1c1a18;border:1px solid #4a463f;border-radius:10px;
 .big{text-align:center;color:#e8c88e;font-size:15px}.err{color:#f3c9c9;text-align:center;padding:30px 0}
 </style></head><body>
 <header><div class="logo">SOLERA</div><div class="ev" id="ev">Haz tu pedido</div><div class="cats" id="cats"></div></header>
+<div class="ov" id="o0"><h2>¿Qué zambomba es?</h2><p class="hint">Escribe el código que aparece en el cartel.</p><input id="cc" maxlength="30" placeholder="Código" autocomplete="off" autocapitalize="off"><div class="err" id="cerr" style="padding:0 0 12px;display:none"></div><button class="go" id="cgo">Entrar</button></div>
 <main id="list"><p class="hint" style="padding:30px 0;text-align:center">Cargando la carta…</p></main>
 <div class="bar"><button class="go" id="fin" disabled>Elige algo para pedir</button></div>
 
@@ -53,14 +54,31 @@ async function pack(o){
   return 'C1~R'+b64(u8);
 }
 function drawQR(cv,text){const q=qrcode(0,'L');q.addData(text);q.make();const n=q.getModuleCount(),m=3,cell=Math.max(4,Math.floor(480/(n+2*m)));cv.width=cv.height=(n+2*m)*cell;const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);c.fillStyle='#000';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))c.fillRect((k+m)*cell,(r+m)*cell,cell,cell)}
-async function load(){
+const SBU='https://trvpotojljatuoyegbbu.supabase.co',SBK='sb_publishable_fQ20fycMsWe3PHCXSNV1kQ_BCdh9P9W';
+let CODE='';
+const ccode=v=>String(v||'').trim().toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-|-$/g,'');
+async function fromCloud(code){
+  const r=await fetch(SBU+'/rest/v1/event_menus?select=name,menu&code=eq.'+encodeURIComponent(code),{headers:{apikey:SBK,Authorization:'Bearer '+SBK}});
+  if(!r.ok)throw new Error('net');const a=await r.json();return a[0]||null;
+}
+async function load(strict){
   let ok=false;
-  try{const c=await (await fetch('/api/config',{cache:'no-store'})).json();if(c&&c.menu){MENU=c.menu;ok=true;if(c.event)$('#ev').textContent=c.event;
+  try{const c=await (await fetch('/api/config',{cache:'no-store'})).json();if(c&&c.menu){MENU=c.menu;ok=true;CODE=ccode(c.ccode);if(c.event)$('#ev').textContent=c.event;
     try{SOLD=new Set((await (await fetch('/api/sold',{cache:'no-store'})).json()).list||[])}catch{}}}catch{}
-  if(!ok){try{const c=await (await fetch('menu.json',{cache:'no-store'})).json();MENU=c.menu||c;localStorage.setItem('zmb.pmenu',JSON.stringify(MENU))}catch{try{MENU=JSON.parse(localStorage.getItem('zmb.pmenu')||'[]')}catch{}}}
+  if(!ok){
+    const q=ccode(new URLSearchParams(location.search).get('c')),saved=ccode(localStorage.getItem('zmb.pcode'));
+    CODE=CODE||q||saved;
+    if(!CODE){$('#o0').classList.add('on');return false}
+    let row=null,net=true;try{row=await fromCloud(CODE)}catch{net=false}
+    if(row&&row.menu&&row.menu.length){MENU=row.menu;if(row.name)$('#ev').textContent=row.name;try{localStorage.setItem('zmb.pm.'+CODE,JSON.stringify({m:MENU,n:row.name||''}))}catch{}}
+    else if(!net){try{const c=JSON.parse(localStorage.getItem('zmb.pm.'+CODE)||'null');if(c){MENU=c.m;if(c.n)$('#ev').textContent=c.n}}catch{}}
+    else if(strict){return 'bad'}
+    if(!MENU.length){try{const c=await (await fetch('menu.json',{cache:'no-store'})).json();MENU=c.menu||c}catch{}}
+    try{localStorage.setItem('zmb.pcode',CODE)}catch{}
+  }
   MENU=MENU.filter(c=>c.items&&c.items.length);
-  if(!MENU.length){$('#list').innerHTML='<div class="err">No se ha podido cargar la carta.<br>Pídesela al camarero.</div>';return}
-  draw();
+  if(!MENU.length){$('#list').innerHTML='<div class="err">No se ha podido cargar la carta.<br>Pídesela al camarero.</div>';return true}
+  draw();return true;
 }
 const count=()=>Object.values(cart).reduce((a,b)=>a+b,0),total=()=>Object.entries(cart).reduce((s,[n,q])=>s+Math.round(price(n)*100)*q,0)/100;
 function draw(){
@@ -81,12 +99,18 @@ $('#bk').onclick=()=>$('#o1').classList.remove('on');
 async function show(o,html){const code=await pack(o);drawQR($('#qr'),code);$('#qr').dataset.code=code;$('#qt').textContent=o.tb?('A nombre de: '+o.tb):'';$('#sum2').innerHTML=html;$('#o1').classList.remove('on');$('#o2').classList.add('on');scrollTo(0,0)}
 $('#mk').onclick=async()=>{
   const items=Object.entries(cart).map(([n,q])=>[n,q,'',kind(n)]);if(!items.length)return;
-  const o={id:'C'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),i:items,tb:$('#tb').value.trim(),ts:Date.now(),c:1};
+  const o={id:'C'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),i:items,tb:$('#tb').value.trim(),ts:Date.now(),c:1,z:CODE};
   const html=lines();try{localStorage.setItem('zmb.plast',JSON.stringify({o,html}))}catch{}
   await show(o,html);
 };
 $('#nw').onclick=()=>{cart={};try{localStorage.removeItem('zmb.plast')}catch{}$('#o2').classList.remove('on');$('#tb').value='';draw();scrollTo(0,0)};
 try{const l=JSON.parse(localStorage.getItem('zmb.plast')||'null');if(l&&Date.now()-l.o.ts<4*3600e3)setTimeout(()=>show(l.o,l.html),0)}catch{}
+$('#cgo').onclick=async()=>{const v=ccode($('#cc').value);const e=$('#cerr');e.style.display='none';if(v.length<3){e.textContent='Escribe el código';e.style.display='block';return}
+  try{localStorage.setItem('zmb.pcode',v)}catch{}CODE='';history.replaceState(null,'','?c='+encodeURIComponent(v));
+  const r=await load(true);if(r==='bad'){e.textContent='No encuentro esa zambomba. Revisa el código del cartel.';e.style.display='block';try{localStorage.removeItem('zmb.pcode')}catch{}return}
+  $('#o0').classList.remove('on')};
+$('#o2').insertAdjacentHTML('beforeend','<button class="go sec" id="chg" style="margin-top:6px">Cambiar de zambomba</button>');
+$('#chg').onclick=()=>{try{localStorage.removeItem('zmb.pcode');localStorage.removeItem('zmb.plast')}catch{}location.href=location.pathname};
 load();
 })();
 </script></body></html>

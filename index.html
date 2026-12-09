@@ -557,7 +557,7 @@ async function unpackCust(code){
   let u8=unb64(z.slice(1));if(z[0]==='Z')u8=await pipe(u8,DecompressionStream,'deflate-raw');
   const j=JSON.parse(new TextDecoder().decode(u8));
   if(!j.id||!Array.isArray(j.i))throw new Error('QR no válido');
-  return{id:String(j.id).slice(0,40),tb:String(j.tb||'').slice(0,30),ts:j.ts||Date.now(),i:j.i.map(([n,q,x])=>({n:String(n),q:Math.max(1,Math.min(99,+q||1)),x:String(x||'')}))};
+  return{z:String(j.z||'').toLowerCase().slice(0,30),id:String(j.id).slice(0,40),tb:String(j.tb||'').slice(0,30),ts:j.ts||Date.now(),i:j.i.map(([n,q,x])=>({n:String(n),q:Math.max(1,Math.min(99,+q||1)),x:String(x||'')}))};
 }
 /* ---------- QR: dibujar y escanear ---------- */
 function drawQR(canvas,text){
@@ -1435,6 +1435,7 @@ function scanCustomer(){
     try{
       const o=await unpackCust(c);
       if(byId.has(o.id)){toast('Este QR ya está cobrado',{kind:'bad',ms:3500});buzz([80,40,80]);return}
+      if(window.HUB&&o.z){try{const c=await (await fetch('/api/config',{cache:'no-store'})).json();if(c.ccode&&c.ccode.toLowerCase()!==o.z){toast('Este QR es de otra zambomba ('+o.z+')',{kind:'bad',ms:4500});buzz([80,40,80]);return}}catch{}}
       if(window.HUB){try{const r=await (await fetch('/api/used?id='+encodeURIComponent(o.id),{cache:'no-store'})).json();if(r.used){toast('Este QR ya está cobrado en otra barra',{kind:'bad',ms:3500});buzz([80,40,80]);return}}catch{}}
       const miss=[],nc={};
       o.i.forEach(i=>{if(priceOf(i.n)==null||SOLD.has(i.n)){miss.push(i.n);return}const k=i.x?i.n+SEP+i.x:i.n;nc[k]=(nc[k]||0)+i.q});

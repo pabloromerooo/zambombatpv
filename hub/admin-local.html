@@ -54,7 +54,7 @@ const eur=n=>(Math.round(n*100)/100).toFixed(2).replace('.',',')+' €';
 let PIN=sessionStorage.getItem('zmb.pin')||'',D=null,timer=0;
 async function api(p,body){
   const r=await fetch(p,{method:body?'POST':'GET',headers:{'x-pin':PIN,'content-type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
-  if(r.status===401)throw new Error('PIN');if(!r.ok)throw new Error('Error '+r.status);return r.json();
+  if(r.status===401)throw new Error('PIN');if(!r.ok){let m='Error '+r.status;try{m=(await r.json()).error||m}catch{}throw new Error(m)}return r.json();
 }
 function login(msg){
   clearInterval(timer);
@@ -366,7 +366,8 @@ function share(){
 }
 let QRU=null,QRM='web';
 const QR_WEB='https://solera.voldenstudio.com/pedir.html';
-function qrUrl(){const host=(D.self[0]||location.host).split(':')[0];return QRM==='hub'?`http://${host}:${D.port}/pedir`:(QRU||QR_WEB)}
+let QCC=null,QEM='admin@voldenstudio.com',QPW='';
+function qrUrl(){const host=(D.self[0]||location.host).split(':')[0];if(QRM==='hub')return `http://${host}:${D.port}/pedir`;const b=QRU||QR_WEB;return b+(b.includes('?')?'&':'?')+'c='+encodeURIComponent(D.ccode||'')}
 function qrCanvas(cv,text,px){const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=3,cell=Math.max(3,Math.floor((px||600)/(n+2*m)));cv.width=cv.height=(n+2*m)*cell;const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);c.fillStyle='#000';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))c.fillRect((k+m)*cell,(r+m)*cell,cell,cell)}
 function qrBlock(){
   return `<div class="card pad" style="margin:12px 0"><div style="font-weight:600;margin-bottom:6px">QR para los clientes</div>
@@ -375,12 +376,15 @@ function qrBlock(){
   <div style="flex:1;min-width:220px"><div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap"><button class="btn" data-qm="web" style="${QRM==='web'?'border-color:var(--c1,#c9a36a);color:#e8c88e':''}">Con datos móviles (web)</button><button class="btn" data-qm="hub" style="${QRM==='hub'?'border-color:var(--c1,#c9a36a);color:#e8c88e':''}">Con el WiFi del servidor</button></div>
   <p class="hint" style="margin:0 0 6px">${QRM==='web'?'Los clientes usan su cobertura, no hace falta darles el WiFi. Funciona si hay datos móviles en el sitio.':'Los clientes tienen que estar en el WiFi del servidor. Se ven los productos agotados al momento.'}</p>
   ${QRM==='web'?`<input id="qru" value="${esc(QRU||QR_WEB)}" style="width:100%;height:38px;border-radius:10px;background:var(--s2);border:1px solid var(--line2);padding:0 10px;margin-bottom:8px">`:`<p class="hint" style="margin:0 0 8px;color:var(--tx)">${esc(qrUrl())}</p>`}
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="qrp">Imprimir cartel</button><button class="btn" id="qrd">Descargar QR</button></div></div></div></div>`;
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="qrp">Imprimir cartel</button><button class="btn" id="qrd">Descargar QR</button></div></div></div>
+  ${QRM==='web'?`<div style="border-top:1px solid var(--line2);margin-top:14px;padding-top:12px"><p class="hint" style="margin:0 0 8px">Cada zambomba tiene su <b style="color:var(--tx)">código de clientes</b> (distinto del código de camareros). Va dentro del QR, así el cliente ve la carta de esta zambomba y un camarero de otra no puede cobrar su pedido. Publica la carta cuando la cambies (hace falta internet).</p>
+  <div class="add" style="flex-wrap:wrap;margin:0 0 8px"><input id="qcc" value="${esc(QCC??D.ccode??'')}" style="flex:1;min-width:160px" placeholder="Código de clientes"><button class="btn" id="qccs">Guardar código</button></div>
+  <div class="add" style="flex-wrap:wrap;margin:0"><input id="qem" value="${esc(QEM)}" style="flex:1;min-width:170px" placeholder="Correo de administrador"><input id="qpw" type="password" value="${esc(QPW)}" style="flex:1;min-width:140px" placeholder="Contraseña"><button class="btn" id="qpub">Publicar carta para clientes</button></div></div>`:''}</div>`;
 }
 function qrPoster(){
   const cv=document.createElement('canvas');qrCanvas(cv,qrUrl(),900);const img=cv.toDataURL('image/png'),ev=esc(D.event||'Solera');
   const w=window.open('','_blank');if(!w){alert('Permite las ventanas emergentes para imprimir');return}
-  w.document.write(`<!doctype html><meta charset="utf-8"><title>Cartel · ${ev}</title><style>@page{size:A4;margin:0}body{margin:0;font-family:system-ui,sans-serif;text-align:center;padding:60px 40px;color:#1a1409}h1{font-size:44px;margin:0 0 4px;letter-spacing:1px}h2{font-size:22px;font-weight:500;margin:0 0 36px;color:#6b5a3a}img{width:520px;height:520px}ol{display:inline-block;text-align:left;font-size:24px;line-height:1.7;margin-top:30px}small{display:block;margin-top:30px;color:#888;font-size:14px}</style><h1>HAZ TU PEDIDO AQUÍ</h1><h2>${ev}</h2><img src="${img}"><br><ol><li>Escanea el QR con tu móvil</li><li>Elige lo que quieres y pulsa <b>Terminar</b></li><li>Enséñale el QR al camarero y él te cobra</li></ol><small>Solera TPV · Vølden Spark Studio</small><script>setTimeout(()=>print(),400)<\/script>`);w.document.close();
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Cartel · ${ev}</title><style>@page{size:A4;margin:0}body{margin:0;font-family:system-ui,sans-serif;text-align:center;padding:60px 40px;color:#1a1409}h1{font-size:44px;margin:0 0 4px;letter-spacing:1px}h2{font-size:22px;font-weight:500;margin:0 0 36px;color:#6b5a3a}img{width:520px;height:520px}ol{display:inline-block;text-align:left;font-size:24px;line-height:1.7;margin-top:30px}small{display:block;margin-top:30px;color:#888;font-size:14px}</style><h1>HAZ TU PEDIDO AQUÍ</h1><h2>${ev}</h2><img src="${img}"><br><ol><li>Escanea el QR con tu móvil</li><li>Elige lo que quieres y pulsa <b>Terminar</b></li><li>Enséñale el QR al camarero y él te cobra</li></ol><p style="font-size:18px;margin-top:26px;color:#444">${QRM==='web'?'¿No te funciona el QR? Entra en <b>solera.voldenstudio.com/pedir.html</b> y escribe el código <b style="font-size:24px">'+esc(D.ccode||'')+'</b>':''}</p><small>Solera TPV · Vølden Spark Studio</small><script>setTimeout(()=>print(),400)<\/script>`);w.document.close();
 }
 function zamb(){
   if(D.child)return `<div class="card pad" style="margin:12px 0"><span class="hint" style="margin:0">Estás en una zambomba secundaria. Para crear o gestionar zambombas entra en el panel principal (el de siempre).</span></div>`;
@@ -414,11 +418,15 @@ function draw(){
   window.scrollTo(0,y);
   $('#csv').onclick=csv;$('#share').onclick=share;
   if($('#qrc'))qrCanvas($('#qrc'),qrUrl(),600);
+  if($('#qcc')){$('#qcc').oninput=e=>{QCC=e.target.value};$('#qem').oninput=e=>{QEM=e.target.value};$('#qpw').oninput=e=>{QPW=e.target.value};
+    $('#qccs').onclick=async()=>{try{const r=await api('/api/admin/ccode',{ccode:$('#qcc').value});QCC=null;D.ccode=r.ccode;draw();alert('Código de clientes guardado: '+r.ccode+'. Publica la carta para que lo reconozcan.')}catch(e){alert(e.message)}};
+    $('#qpub').onclick=async()=>{const b=$('#qpub');b.textContent='Publicando…';try{const r=await api('/api/admin/publishmenu',{email:QEM,password:QPW});QPW='';alert('Carta publicada para el código «'+r.ccode+'». Ya la ven los clientes que escaneen el QR.');draw()}catch(e){b.textContent='Publicar carta para clientes';alert(e.message)}}}
   if($('#qru'))$('#qru').oninput=e=>{QRU=e.target.value.trim()||null;qrCanvas($('#qrc'),qrUrl(),600)};
   document.querySelectorAll('[data-qm]').forEach(b=>b.onclick=()=>{QRM=b.dataset.qm;draw()});
   if($('#qrp'))$('#qrp').onclick=qrPoster;
   if($('#qrd'))$('#qrd').onclick=()=>{const c=document.createElement('canvas');qrCanvas(c,qrUrl(),900);const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='qr-pedidos-clientes.png';a.click()};
   if($('#zn')){$('#zn').value=zv[0];$('#zc').value=zv[1];if(zf==='zn'||zf==='zc')$('#'+zf).focus()}
+  if((zf==='qcc'||zf==='qem'||zf==='qpw')&&$('#'+zf)){const e=$('#'+zf);e.focus();try{e.setSelectionRange(e.value.length,e.value.length)}catch{}}
   if(zf==='qru'&&$('#qru')){const e=$('#qru');e.focus();e.setSelectionRange(e.value.length,e.value.length)}
   document.querySelectorAll('[data-zo]').forEach(b=>b.onclick=()=>window.open(location.protocol+'//'+location.hostname+':'+b.dataset.zo+'/admin','_blank'));
   document.querySelectorAll('[data-zc]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.zc);b.textContent='Copiado'}catch{prompt('Copia este enlace',b.dataset.zc)}});

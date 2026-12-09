@@ -123,3 +123,12 @@ En el panel (`/admin`), arriba, sección **Zambombas en este servidor**: escribe
 ## QR para los clientes (desde el panel)
 
 En `/admin`, sección **QR para los clientes**: sale el QR de la página de pedidos. Elige **Con datos móviles (web)** (los clientes usan su cobertura, la dirección se puede cambiar) o **Con el WiFi del servidor** (solo si los clientes están en ese WiFi; ven los agotados al momento). **Imprimir cartel** abre un A4 listo para imprimir con el QR y las tres instrucciones; **Descargar QR** guarda la imagen.
+
+### Código de clientes (una carta y un QR por zambomba)
+
+Cada zambomba tiene su **código de clientes** (por defecto sale del nombre, p. ej. `san-marcos`; es distinto del código de camareros, así un cliente no puede entrar como camarero). En `/admin` → *QR para los clientes* (modo web) puedes cambiarlo y **Publicar carta para clientes** (necesita internet y la cuenta de administrador): sube la carta de esa zambomba a la nube.
+
+- El QR lleva el código: el cliente ve la carta de su zambomba. Si entra en la web sin QR, la página le pide el código (el del cartel).
+- El pedido del cliente lleva ese código y el camarero rechaza los de otra zambomba ("Este QR es de otra zambomba").
+- Si cambias precios o productos, vuelve a publicar la carta. Sin internet en el servidor, el cliente verá la última publicada (o la carta general de la web).
+- En el modo WiFi del servidor no hace falta código: la página usa la carta del propio servidor.

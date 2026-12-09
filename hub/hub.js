@@ -13,6 +13,7 @@ const cfg0=()=>{try{return JSON.parse(fs.readFileSync(CFG,'utf8'))}catch{return{
 /* la carta/objetivo editados en el panel local mandan sobre lo que baja pull.js */
 const cfg=()=>{const c=cfg0(),l=readJ(path.join(DATA,'local.json'),{});return Object.assign({},c,Array.isArray(l.menu)&&l.menu.length?{menu:l.menu}:{},typeof l.goal==='number'?{goal:l.goal}:{})};
 const CODE=()=>String(arg('--code',process.env.HUB_CODE||cfg().code||'solera'));
+const CCODE=()=>String(local.ccode||cfg().ccode||'').trim()||((t=>t.length>=3?t:'zambomba')(String(cfg().event||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,24)));
 const PEERS=()=>String(arg('--peers',process.env.HUB_PEERS||[].concat(cfg().peers||[]).join(','))).split(',').map(s=>s.trim()).filter(Boolean);
 const LOCAL=path.join(DATA,'local.json'),LEDGER=path.join(DATA,'ledger.json');
 const readJ=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return d}};
@@ -113,7 +114,7 @@ const send=(res,code,body,type='application/json')=>{res.writeHead(code,{'Conten
 const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://x'),p=u.pathname;
   if(p==='/api/join'){return same(u.searchParams.get('code')||'',CODE())?send(res,200,JSON.stringify({ok:true,event:cfg().event||'',bizum:bizumOn(u.searchParams.get('name'))})):send(res,401,'{"error":"código incorrecto"}')}
-  if(p==='/api/config'){const c=cfg();return send(res,200,JSON.stringify({menu:c.menu||null,goal:c.goal||0,event:c.event||''}))}
+  if(p==='/api/config'){const c=cfg();return send(res,200,JSON.stringify({menu:c.menu||null,goal:c.goal||0,event:c.event||'',ccode:CCODE()}))}
   if(p==='/api/info')return send(res,200,JSON.stringify({ips:ips(),port:PORT,clients:[...clients].filter(c=>c.role!=='hub').map(c=>({role:c.role,dev:c.dev})),peers:PEERS(),self:ips().map(i=>i+':'+PORT)}));
   if(p==='/api/sold')return send(res,200,JSON.stringify({list:ev.now||[]}));
   if(p==='/api/used'){const id=String(u.searchParams.get('id')||'');return send(res,200,JSON.stringify({used:!!(id&&ledger[id]&&!ledger[id].void)}))}
@@ -126,7 +127,7 @@ const server=http.createServer((req,res)=>{
       const cl={barra:0,cocina:0,caja:0};clients.forEach(c=>{if(cl[c.role]!=null)cl[c.role]++});
       const names=new Map();const add=n=>{if(n&&!names.has(norm(n)))names.set(norm(n),n)};
       Object.values(ledger).forEach(o=>add(o.w));(cfg().bizum||[]).forEach(add);Object.keys(local.bizum).forEach(add);
-      return send(res,200,JSON.stringify({child:IS_CHILD,port:PORT,zambombas:zs.map(z=>Object.assign({},z,{running:!!procs[z.slug]})),event:cfg().event||'',code:CODE(),goal:cfg().goal||0,clients:cl,peers:PEERS(),self:ips().map(i=>i+':'+PORT),
+      return send(res,200,JSON.stringify({ccode:CCODE(),child:IS_CHILD,port:PORT,zambombas:zs.map(z=>Object.assign({},z,{running:!!procs[z.slug]})),event:cfg().event||'',code:CODE(),goal:cfg().goal||0,clients:cl,peers:PEERS(),self:ips().map(i=>i+':'+PORT),
         menu:cfg().menu||[],menuLocal:Array.isArray(local.menu)&&local.menu.length>0,orders:Object.values(ledger),events:ev,kdiag:{sync:Object.values(sync.log||{}).filter(l=>l.status).length,ver:3},bizum:[...names.values()].sort((a,b)=>a.localeCompare(b)).map(n=>({name:n,on:bizumOn(n)}))}));
     }
     if(req.method==='POST'){
@@ -146,6 +147,19 @@ const server=http.createServer((req,res)=>{
           if(j.action==='start'){z.on=true;saveZ();zStart(z)}else if(j.action==='stop'){z.on=false;saveZ();zStop(z)}
           else if(j.action==='delete'){zStop(z);zs=zs.filter(x=>x!==z);saveZ()}
           return send(res,200,'{"ok":true}')}
+        if(p==='/api/admin/ccode'){
+          const c=String(j.ccode||'').toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-|-$/g,'').slice(0,30);
+          if(c.length<3)return send(res,400,'{"error":"El código de clientes tiene que tener al menos 3 letras"}');
+          local.ccode=c;writeJ(LOCAL,local);return send(res,200,JSON.stringify({ok:true,ccode:c}))}
+        if(p==='/api/admin/publishmenu'){
+          const SBU=process.env.SUPABASE_URL||'https://trvpotojljatuoyegbbu.supabase.co',KEY='sb_publishable_fQ20fycMsWe3PHCXSNV1kQ_BCdh9P9W',H=t=>({apikey:KEY,'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{})});
+          return (async()=>{try{
+            const r=await fetch(SBU+'/auth/v1/token?grant_type=password',{method:'POST',headers:H(),body:JSON.stringify({email:String(j.email||''),password:String(j.password||'')})});
+            const a=await r.json();if(!r.ok)return send(res,400,JSON.stringify({error:'No se pudo entrar: '+(a.error_description||a.msg||r.status)}));
+            const up=await fetch(SBU+'/rest/v1/event_menus?on_conflict=code',{method:'POST',headers:Object.assign(H(a.access_token),{Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({code:CCODE().toLowerCase(),name:cfg().event||'',menu:cfg().menu||[],updated_at:new Date().toISOString()})});
+            if(!up.ok)return send(res,400,JSON.stringify({error:'No se pudo publicar ('+up.status+'). ¿Es una cuenta de administrador?'}));
+            log('Carta publicada para clientes con el código '+CCODE());send(res,200,JSON.stringify({ok:true,ccode:CCODE()}))
+          }catch(e){send(res,400,JSON.stringify({error:'Sin internet o sin acceso a la nube: '+e.message}))}})()}
         if(p==='/api/admin/soldtime'){
           const n=String(j.n||'').slice(0,60);if(!n)return send(res,400,'{"error":"falta el producto"}');
           if(j.del===true){ev.sold=ev.sold.filter(e=>e.n!==n);saveEv();return send(res,200,'{"ok":true}')}
