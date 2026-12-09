@@ -119,3 +119,7 @@ En el panel (`/admin`), arriba, sección **Zambombas en este servidor**: escribe
 - Al arrancar `node hub.js` se encienden solas las zambombas que estén encendidas.
 - Cada zambomba necesita un código distinto. Para el pedido por QR de clientes usa el enlace de su puerto: `http://IP:PUERTO/pedir`.
 - Opción manual (sin panel): `node hub.js --evento nombre --port 8788 --code otro-codigo`.
+
+## QR para los clientes (desde el panel)
+
+En `/admin`, sección **QR para los clientes**: sale el QR de la página de pedidos. Elige **Con datos móviles (web)** (los clientes usan su cobertura, la dirección se puede cambiar) o **Con el WiFi del servidor** (solo si los clientes están en ese WiFi; ven los agotados al momento). **Imprimir cartel** abre un A4 listo para imprimir con el QR y las tres instrucciones; **Descargar QR** guarda la imagen.
