@@ -363,16 +363,27 @@ function share(){
   if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'Informe '+(D.event||'Solera TPV')}).catch(()=>{});return}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();
 }
+function zamb(){
+  if(D.child)return `<div class="card pad" style="margin:12px 0"><span class="hint" style="margin:0">Estás en una zambomba secundaria. Para crear o gestionar zambombas entra en el panel principal (el de siempre).</span></div>`;
+  const host=(D.self[0]||location.host).split(':')[0],link=(port,code)=>`http://${host}:${port}/?c=${encodeURIComponent(code)}`;
+  const rows=[{name:D.event||'Esta zambomba',code:D.code,port:D.port,running:true,main:1},...(D.zambombas||[])];
+  return `<div class="card pad" style="margin:12px 0"><div style="font-weight:600;margin-bottom:6px">Zambombas en este servidor</div>
+  <p class="hint" style="margin:0 0 8px">Cada zambomba tiene sus pedidos, su caja y sus estadísticas separados. No hace falta borrar nada entre una y otra.</p>
+  <table><tbody>${rows.map(z=>`<tr><td><b>${esc(z.name)}</b>${z.main?' <span class="hint" style="margin:0">(esta)</span>':''}<br><span class="hint" style="margin:0">Código <b style="color:var(--tx)">${esc(z.code)}</b> · puerto ${z.port} · ${z.running?'<span style="color:#8fd1a8">encendida</span>':'apagada'}</span></td>
+  <td class="r" style="white-space:nowrap">${z.main?'':`<button class="btn" data-zo="${z.port}">Abrir panel</button> `}<button class="btn" data-zc="${esc(link(z.port,z.code))}">Copiar enlace móviles</button>${z.main?'':` <button class="btn" data-zs="${esc(z.slug)}" data-za="${z.running?'stop':'start'}">${z.running?'Apagar':'Encender'}</button> <button class="btn red" data-zd="${esc(z.slug)}">Quitar</button>`}</td></tr>`).join('')}</tbody></table>
+  <div class="add" style="flex-wrap:wrap;margin-top:12px"><input id="zn" placeholder="Nombre de la nueva zambomba" style="flex:2;min-width:180px"><input id="zc" placeholder="Código (ej. otra-2026)" style="flex:1;min-width:140px"><button class="btn" id="zadd">Crear zambomba</button></div></div>`;
+}
 function draw(){
   if(!D)return;const S=stats(),n=S.L.length;
   const top=Object.entries(S.items).sort((a,b)=>b[1].q-a[1].q).slice(0,10),mx=top[0]?top[0][1].q:1;
   const hs=Object.keys(S.hrs).map(Number).sort((a,b)=>a-b),hmax=Math.max(1,...Object.values(S.hrs));
   const goal=D.goal?Math.min(100,S.tot/D.goal*100):0;
-  const sc=y=>{const x=window.scrollY;return x};const y=window.scrollY;
+  const sc=y=>{const x=window.scrollY;return x};const y=window.scrollY;const zv=['#zn','#zc'].map(k=>$(k)?$(k).value:'');const zf=document.activeElement&&document.activeElement.id;
   $('#app').innerHTML=`<div class="top"><h1>${esc(D.event||'Solera TPV')} <span style="color:var(--mut);font-weight:500">· panel local</span></h1><span class="sp"></span>
     <span class="pill ${D.clients.barra?'ok':''}">${D.clients.barra} camareros</span><span class="pill ${D.clients.cocina?'ok':''}">cocina ${D.clients.cocina?'✔':'—'}</span><span class="pill ${D.clients.caja?'ok':''}">${D.clients.caja} caja${D.clients.caja===1?'':'s'}</span>
     <button class="btn" id="share">Compartir informe</button><button class="btn" id="csv">CSV</button></div>
   <p class="hint" style="margin:0">Código del evento: <b style="color:var(--tx)">${esc(D.code)}</b>${D.self.length?' · este servidor: '+D.self.map(esc).join(', '):''}${D.peers.length?' · enlazado con '+D.peers.map(esc).join(', '):''}</p>
+  ${zamb()}
   ${repBody(S,1)}
   <h2>CARTA Y PRECIOS</h2><div id="menuHold"></div>
   <h2>BIZUM POR CAMARERO</h2><div class="card"><table><tbody>${D.bizum.map(b=>`<tr><td>${esc(b.name)}</td><td class="r"><label class="sw"><input type="checkbox" data-bz="${esc(b.name)}" ${b.on?'checked':''}>${b.on?'Sí':'No'}</label></td></tr>`).join('')||'<tr><td class="hint">Todavía no hay camareros. Añade uno abajo o espera a que hagan su primer pedido.</td></tr>'}</tbody></table></div>
@@ -382,6 +393,12 @@ function draw(){
   $('#menuHold').replaceWith(MB);if(!ME)loadMenu();
   window.scrollTo(0,y);
   $('#csv').onclick=csv;$('#share').onclick=share;
+  if($('#zn')){$('#zn').value=zv[0];$('#zc').value=zv[1];if(zf==='zn'||zf==='zc')$('#'+zf).focus()}
+  document.querySelectorAll('[data-zo]').forEach(b=>b.onclick=()=>window.open(location.protocol+'//'+location.hostname+':'+b.dataset.zo+'/admin','_blank'));
+  document.querySelectorAll('[data-zc]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.zc);b.textContent='Copiado'}catch{prompt('Copia este enlace',b.dataset.zc)}});
+  document.querySelectorAll('[data-zs]').forEach(b=>b.onclick=async()=>{await api('/api/admin/zambombas',{slug:b.dataset.zs,action:b.dataset.za});setTimeout(refresh,600)});
+  document.querySelectorAll('[data-zd]').forEach(b=>b.onclick=async()=>{if(confirm('¿Quitar esta zambomba de la lista? Sus datos se quedan guardados en el ordenador.')){await api('/api/admin/zambombas',{slug:b.dataset.zd,action:'delete'});refresh()}});
+  if($('#zadd'))$('#zadd').onclick=async()=>{try{await api('/api/admin/zambombas',{name:$('#zn').value,code:$('#zc').value});$('#zn').value='';$('#zc').value='';setTimeout(refresh,800)}catch(e){alert('No se pudo crear (revisa que el nombre y el código no se repitan)')}};
   document.querySelectorAll('[data-bz]').forEach(c=>c.onchange=async()=>{await api('/api/admin/bizum',{name:c.dataset.bz,on:c.checked});refresh()});
   $('#addbz').onclick=async()=>{const n=$('#newbz').value.trim();if(n.length<2)return;await api('/api/admin/bizum',{name:n,on:true});refresh()};
   if($('#sdAdd'))$('#sdAdd').onclick=async()=>{const hm=$('#sdT').value;if(!hm){alert('Pon la hora');return}try{await api('/api/admin/soldtime',{n:$('#sdN').value,hm});refresh()}catch(e){alert(e.message)}};

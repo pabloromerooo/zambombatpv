@@ -28,6 +28,26 @@ let ledger=readJ(LEDGER,{}),lsave=0;
 const EVF=path.join(DATA,'events.json');
 let ev=readJ(EVF,{sold:[],now:[],menu:[]});if(!Array.isArray(ev.sold))ev={sold:[],now:[],menu:[]};
 const saveEv=()=>writeJ(EVF,ev);
+
+/* ---- varias zambombas desde el mismo programa: cada una es un servidor hijo (su puerto, código y datos) ---- */
+const {spawn}=require('child_process');
+const IS_CHILD=process.argv.includes('--child'),ZF=path.join(__dirname,'zambombas.json');
+let zs=IS_CHILD?[]:readJ(ZF,[]);const procs={};
+const saveZ=()=>{try{fs.writeFileSync(ZF,JSON.stringify(zs,null,1))}catch(e){console.log('No se pudo guardar zambombas.json',e.message)}};
+function zStart(z){if(procs[z.slug])return;const c=spawn(process.execPath,[__filename,'--child','--evento',z.slug,'--port',String(z.port),'--code',z.code,'--admin-pin',PIN()],{stdio:'ignore'});procs[z.slug]=c;c.on('exit',()=>{if(procs[z.slug]===c)delete procs[z.slug]});console.log('  Zambomba "'+z.name+'" → puerto '+z.port+' · código '+z.code)}
+const zStop=z=>{const c=procs[z.slug];if(c){delete procs[z.slug];try{c.kill()}catch{}}};
+process.on('exit',()=>Object.values(procs).forEach(c=>{try{c.kill()}catch{}}));
+['SIGINT','SIGTERM'].forEach(sg=>process.on(sg,()=>process.exit(0)));
+const slugify=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,24)||'zambomba';
+function zCreate(name,code){
+  name=String(name||'').trim().slice(0,40);code=String(code||'').trim().replace(/\s+/g,'-').slice(0,30);
+  if(name.length<2)return{error:'Pon un nombre para la zambomba'};if(code.length<3)return{error:'El código tiene que tener al menos 3 letras'};
+  if([CODE(),...zs.map(z=>z.code)].some(c=>c.toLowerCase()===code.toLowerCase()))return{error:'Ese código ya lo usa otra zambomba'};
+  let slug=slugify(name);while(zs.some(z=>z.slug===slug))slug+='-2';
+  const port=Math.max(PORT,...zs.map(z=>z.port))+1,dir=path.join(__dirname,'data-'+slug);
+  try{fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'config.json'),JSON.stringify({menu:cfg().menu||[],goal:0,event:name,code}))}catch(e){return{error:'No se pudo crear: '+e.message}}
+  const z={slug,name,code,port,on:true};zs.push(z);saveZ();zStart(z);return{ok:true,z}
+}
 const SYNC=path.join(DATA,'sync.json');
 let sync=readJ(SYNC,{n:0,nums:{},log:{}}),ssv=0;if(!sync.nums)sync={n:0,nums:{},log:{}};
 const saveSync=()=>{clearTimeout(ssv);ssv=setTimeout(()=>writeJ(SYNC,sync),1500)};
@@ -106,7 +126,7 @@ const server=http.createServer((req,res)=>{
       const cl={barra:0,cocina:0,caja:0};clients.forEach(c=>{if(cl[c.role]!=null)cl[c.role]++});
       const names=new Map();const add=n=>{if(n&&!names.has(norm(n)))names.set(norm(n),n)};
       Object.values(ledger).forEach(o=>add(o.w));(cfg().bizum||[]).forEach(add);Object.keys(local.bizum).forEach(add);
-      return send(res,200,JSON.stringify({event:cfg().event||'',code:CODE(),goal:cfg().goal||0,clients:cl,peers:PEERS(),self:ips().map(i=>i+':'+PORT),
+      return send(res,200,JSON.stringify({child:IS_CHILD,port:PORT,zambombas:zs.map(z=>Object.assign({},z,{running:!!procs[z.slug]})),event:cfg().event||'',code:CODE(),goal:cfg().goal||0,clients:cl,peers:PEERS(),self:ips().map(i=>i+':'+PORT),
         menu:cfg().menu||[],menuLocal:Array.isArray(local.menu)&&local.menu.length>0,orders:Object.values(ledger),events:ev,kdiag:{sync:Object.values(sync.log||{}).filter(l=>l.status).length,ver:3},bizum:[...names.values()].sort((a,b)=>a.localeCompare(b)).map(n=>({name:n,on:bizumOn(n)}))}));
     }
     if(req.method==='POST'){
@@ -120,6 +140,12 @@ const server=http.createServer((req,res)=>{
           {const nm=new Set(m.flatMap(c=>c.items.map(i=>i.n))),om=new Set((cfg().menu||[]).flatMap(c=>c.items.map(i=>i.n))),now=Date.now();
             [...om].filter(n=>!nm.has(n)).forEach(n=>ev.menu.push({n,s:'retirado',ts:now}));[...nm].filter(n=>!om.has(n)).forEach(n=>ev.menu.push({n,s:'añadido',ts:now}));saveEv()}
           local.menu=m;if(j.goal!=null)local.goal=Math.max(0,+j.goal||0);writeJ(LOCAL,local);log('Carta actualizada desde el panel ('+m.reduce((a,c)=>a+c.items.length,0)+' productos)');return send(res,200,'{"ok":true}')}
+        if(p==='/api/admin/zambombas'&&!IS_CHILD){
+          if(j.name!=null){const r=zCreate(j.name,j.code);return send(res,r.error?400:200,JSON.stringify(r))}
+          const z=zs.find(x=>x.slug===j.slug);if(!z)return send(res,404,'{"error":"no existe"}');
+          if(j.action==='start'){z.on=true;saveZ();zStart(z)}else if(j.action==='stop'){z.on=false;saveZ();zStop(z)}
+          else if(j.action==='delete'){zStop(z);zs=zs.filter(x=>x!==z);saveZ()}
+          return send(res,200,'{"ok":true}')}
         if(p==='/api/admin/soldtime'){
           const n=String(j.n||'').slice(0,60);if(!n)return send(res,400,'{"error":"falta el producto"}');
           if(j.del===true){ev.sold=ev.sold.filter(e=>e.n!==n);saveEv();return send(res,200,'{"ok":true}')}
@@ -228,4 +254,5 @@ server.listen(PORT,'0.0.0.0',()=>{
   console.log('  Esta tablet (cocina) → http://localhost:'+PORT);
   console.log('  Panel de administrador → http://localhost:'+PORT+'/admin   (PIN: '+PIN()+')\n');
   PEERS().forEach(a=>{console.log('  Enlazando con el servidor',a);link(a)});
+  if(!IS_CHILD)zs.filter(z=>z.on!==false).forEach(zStart);
 });
