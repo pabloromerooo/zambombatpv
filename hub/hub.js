@@ -117,6 +117,13 @@ const server=http.createServer((req,res)=>{
           {const nm=new Set(m.flatMap(c=>c.items.map(i=>i.n))),om=new Set((cfg().menu||[]).flatMap(c=>c.items.map(i=>i.n))),now=Date.now();
             [...om].filter(n=>!nm.has(n)).forEach(n=>ev.menu.push({n,s:'retirado',ts:now}));[...nm].filter(n=>!om.has(n)).forEach(n=>ev.menu.push({n,s:'añadido',ts:now}));saveEv()}
           local.menu=m;if(j.goal!=null)local.goal=Math.max(0,+j.goal||0);writeJ(LOCAL,local);log('Carta actualizada desde el panel ('+m.reduce((a,c)=>a+c.items.length,0)+' productos)');return send(res,200,'{"ok":true}')}
+        if(p==='/api/admin/soldtime'){
+          const n=String(j.n||'').slice(0,60);if(!n)return send(res,400,'{"error":"falta el producto"}');
+          if(j.del===true){ev.sold=ev.sold.filter(e=>e.n!==n);saveEv();return send(res,200,'{"ok":true}')}
+          const mm=String(j.hm||'').match(/^(\d{1,2}):(\d{2})$/);if(!mm)return send(res,400,'{"error":"hora no válida"}');
+          const t0=Object.values(ledger).map(o=>o.ts).filter(Boolean).sort((a,b)=>a-b)[0]||Date.now(),d=new Date(t0);
+          const base=new Date(t0);base.setHours(+mm[1],+mm[2],0,0);let ts=base.getTime();if(ts<t0-30*60000)ts+=864e5;
+          ev.sold=ev.sold.filter(e=>!(e.n===n&&e.m));ev.sold.push({n,s:'agotado',ts,m:1});ev.sold.sort((a,b)=>a.ts-b.ts);saveEv();log('Hora de agotado apuntada a mano: '+n+' '+mm[1]+':'+mm[2]);return send(res,200,'{"ok":true}')}
         if(p==='/api/admin/reset'&&j.confirm===true){ledger={};writeJ(LEDGER,ledger);sync={n:0,nums:{},log:{}};writeJ(SYNC,sync);ev={sold:[],now:[],menu:[]};saveEv();log('Datos de la noche borrados');return send(res,200,'{"ok":true}')}
         send(res,400,'{"error":"petición no válida"}')});
     }
