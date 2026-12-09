@@ -25,6 +25,9 @@ const norm=s=>String(s||'').trim().toLowerCase();
 const bizumOn=name=>{const n=norm(name),o=Object.keys(local.bizum).find(k=>norm(k)===n);if(o)return !!local.bizum[o];return(cfg().bizum||[]).some(x=>norm(x)===n)};
 /* libro de pedidos: se rellena con los mensajes que pasan por el servidor */
 let ledger=readJ(LEDGER,{}),lsave=0;
+const EVF=path.join(DATA,'events.json');
+let ev=readJ(EVF,{sold:[],now:[],menu:[]});if(!Array.isArray(ev.sold))ev={sold:[],now:[],menu:[]};
+const saveEv=()=>writeJ(EVF,ev);
 const SYNC=path.join(DATA,'sync.json');
 let sync=readJ(SYNC,{n:0,nums:{},log:{}}),ssv=0;if(!sync.nums)sync={n:0,nums:{},log:{}};
 const saveSync=()=>{clearTimeout(ssv);ssv=setTimeout(()=>writeJ(SYNC,sync),1500)};
@@ -54,6 +57,12 @@ const saveLedger=()=>{clearTimeout(lsave);lsave=setTimeout(()=>writeJ(LEDGER,led
 function track(raw,src){
   let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;
   const get=id=>ledger[id];
+  if(m.t==='sold'&&Array.isArray(m.list)){
+    const nw=m.list.map(String),now=Date.now();
+    nw.filter(n=>!ev.now.includes(n)).forEach(n=>ev.sold.push({n,s:'agotado',ts:now}));
+    ev.now.filter(n=>!nw.includes(n)).forEach(n=>ev.sold.push({n,s:'disponible',ts:now}));
+    ev.now=nw;saveEv();return;
+  }
   if(src==='barra'&&m.t==='order'&&m.o&&m.o.id){
     const x=m.o,o=ledger[x.id]||{id:x.id,void:false,num:null,paidAt:0};
     Object.assign(o,{w:x.w||m.w||'',items:x.items||[],total:+x.total||0,don:+x.d||0,tb:x.tb||'',ts:x.ts||Date.now(),pay:x.pay||'',gv:+x.gv||0,tk:+x.tk||0,rm:x.rm||'',dev:m.dev||o.dev||''});
@@ -63,7 +72,9 @@ function track(raw,src){
   }else if(src==='barra'&&m.t==='name'&&m.id){const o=get(m.id);if(o){o.tb=String(m.tb||'').slice(0,20);saveLedger()}}
   else if(src==='cocina'){
     const tup=m.t==='pong'?(m.st||[]).map(a=>({id:a[0],num:a[1],st:a[2]})):(m.id?[{id:m.id,num:m.num,st:m.st}]:[]);
-    tup.forEach(a=>{const o=get(a.id);if(!o)return;if(a.num!=null)o.num=a.num;if(a.st==='void')o.void=true;ledger[a.id]=o});if(tup.length)saveLedger();
+    tup.forEach(a=>{const o=get(a.id);if(!o)return;if(a.num!=null)o.num=a.num;if(a.st==='void')o.void=true;
+      if(m.t!=='pong'){if(m.go&&!o.goAt)o.goAt=+m.go||Date.now();if(a.st==='done'&&!o.doneAt)o.doneAt=Date.now();if(a.st==='new'&&o.doneAt)delete o.doneAt}
+      ledger[a.id]=o});if(tup.length)saveLedger();
   }else if(src==='caja'&&m.t==='cash'&&m.id){const o=get(m.id);if(o){o.paid=!!m.paid;o.paidAt=m.paid?(m.pt||Date.now()):0;o.by=m.paid?(m.by||''):'';saveLedger()}}
   else if(m.t==='cvoid'&&m.id){const o=get(m.id);if(o){o.void=true;saveLedger()}}
 }
@@ -87,7 +98,7 @@ const server=http.createServer((req,res)=>{
       const names=new Map();const add=n=>{if(n&&!names.has(norm(n)))names.set(norm(n),n)};
       Object.values(ledger).forEach(o=>add(o.w));(cfg().bizum||[]).forEach(add);Object.keys(local.bizum).forEach(add);
       return send(res,200,JSON.stringify({event:cfg().event||'',code:CODE(),goal:cfg().goal||0,clients:cl,peers:PEERS(),self:ips().map(i=>i+':'+PORT),
-        menu:cfg().menu||[],menuLocal:Array.isArray(local.menu)&&local.menu.length>0,orders:Object.values(ledger),bizum:[...names.values()].sort((a,b)=>a.localeCompare(b)).map(n=>({name:n,on:bizumOn(n)}))}));
+        menu:cfg().menu||[],menuLocal:Array.isArray(local.menu)&&local.menu.length>0,orders:Object.values(ledger),events:ev,bizum:[...names.values()].sort((a,b)=>a.localeCompare(b)).map(n=>({name:n,on:bizumOn(n)}))}));
     }
     if(req.method==='POST'){
       let body='';req.on('data',d=>{body+=d;if(body.length>1e5)req.destroy()});
@@ -97,8 +108,10 @@ const server=http.createServer((req,res)=>{
           if(j.restore===true){delete local.menu;delete local.goal;writeJ(LOCAL,local);log('Carta restaurada a la de la nube');return send(res,200,'{"ok":true}')}
           const m=Array.isArray(j.menu)?j.menu.map(c=>({name:String(c.name||'').trim().slice(0,40),items:(Array.isArray(c.items)?c.items:[]).map(i=>({n:String(i.n||'').trim().slice(0,60),p:Math.round((+i.p||0)*100)/100,k:i.k==='b'?'b':'c'})).filter(i=>i.n&&i.p>=0)})).filter(c=>c.name&&c.items.length):[];
           if(!m.length)return send(res,400,'{"error":"la carta está vacía"}');
+          {const nm=new Set(m.flatMap(c=>c.items.map(i=>i.n))),om=new Set((cfg().menu||[]).flatMap(c=>c.items.map(i=>i.n))),now=Date.now();
+            [...om].filter(n=>!nm.has(n)).forEach(n=>ev.menu.push({n,s:'retirado',ts:now}));[...nm].filter(n=>!om.has(n)).forEach(n=>ev.menu.push({n,s:'añadido',ts:now}));saveEv()}
           local.menu=m;if(j.goal!=null)local.goal=Math.max(0,+j.goal||0);writeJ(LOCAL,local);log('Carta actualizada desde el panel ('+m.reduce((a,c)=>a+c.items.length,0)+' productos)');return send(res,200,'{"ok":true}')}
-        if(p==='/api/admin/reset'&&j.confirm===true){ledger={};writeJ(LEDGER,ledger);sync={n:0,nums:{},log:{}};writeJ(SYNC,sync);log('Datos de la noche borrados');return send(res,200,'{"ok":true}')}
+        if(p==='/api/admin/reset'&&j.confirm===true){ledger={};writeJ(LEDGER,ledger);sync={n:0,nums:{},log:{}};writeJ(SYNC,sync);ev={sold:[],now:[],menu:[]};saveEv();log('Datos de la noche borrados');return send(res,200,'{"ok":true}')}
         send(res,400,'{"error":"petición no válida"}')});
     }
     return send(res,404,'no');

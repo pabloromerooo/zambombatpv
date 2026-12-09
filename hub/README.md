@@ -77,3 +77,14 @@ Para **traer la carta de la nube** (la que editas en https://solera.voldenstudio
 
 ## Enlace para camareros de prueba (sin cuenta)
 `https://solera.voldenstudio.com/?camarero` → pide solo el nombre y entra como camarero (solo barra; no puede abrir cocina, caja ni admin). Los pedidos no llegan a cocina/caja ni a la nube: es para probar el manejo. La carta sale de `menu.json` del repositorio; `node pull.js` la actualiza (luego `git add menu.json && git commit && git push`).
+
+## Agotados, retirados y tiempo de espera en cocina
+
+El hub apunta (en `hub/data/events.json`) la hora a la que cocina marca un producto como **agotado** (y cuándo vuelve), y cuándo lo quitas o añades desde el editor de carta del panel. También guarda cuándo cocina pone "marchando" y cuándo termina cada pedido.
+
+En el panel y en el informe compartido salen dos secciones nuevas:
+
+- **Agotados y retirados de la carta**: hora en que se gastó/retiró cada producto, último pedido servido que lo llevaba (nº, hora, camarero) y unidades vendidas.
+- **Tiempo de espera en cocina**: media, mediana, 90%, la más larga, tiempo hasta "marchando", espera por hora, por camarero y por producto.
+
+Solo se registra desde que arrancas el hub con esta versión; "Borrar datos de la noche" también limpia estos eventos.

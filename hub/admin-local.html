@@ -248,6 +248,46 @@ function prodTable(S){
   });
   return `<table><thead><tr><th>Producto</th><th class="r">Unidades</th><th class="r">Importe</th><th class="r">% uds</th></tr></thead><tbody>${rows}<tr class="ch"><td>TOTAL</td><td class="r">${S.units} uds</td><td class="r">${eur(S.tot)}</td><td class="r"></td></tr></tbody></table>`;
 }
+function ops(S){
+  const E=D.events||{sold:[],menu:[]},nm=o=>'#'+String(o.num==null?'?':o.num).padStart(3,'0'),mn=ms=>ms/60000;
+  const fm=m=>m<1?Math.round(m*60)+' s':f1(m)+' min';
+  /* AGOTADOS Y RETIRADOS */
+  const names=[...new Set([...(E.sold||[]),...(E.menu||[]).filter(e=>e.s==='retirado')].map(e=>e.n))];
+  const rows=names.map(n=>{
+    const ev=[...(E.sold||[]).filter(e=>e.n===n),...(E.menu||[]).filter(e=>e.n===n)].sort((a,b)=>a.ts-b.ts),last=ev[ev.length-1];
+    const first=ev.find(e=>e.s==='agotado'||e.s==='retirado'),ag=ev.filter(e=>e.s==='agotado').length;
+    const state=last.s==='agotado'?'Agotado':last.s==='retirado'?'Retirado de la carta':last.s==='añadido'?'Añadido de nuevo':'Disponible otra vez';
+    const os=S.L.filter(o=>(o.items||[]).some(i=>i.n===n)),served=os.filter(o=>o.doneAt).sort((a,b)=>b.doneAt-a.doneAt)[0],lastOrd=served||os.sort((a,b)=>b.ts-a.ts)[0];
+    const q=(S.items[n]||{}).q||0;
+    return{n,first:first.ts,state,ag,last,q,o:lastOrd,done:!!served};
+  }).sort((a,b)=>a.first-b.first);
+  const sold=rows.length?`<table><thead><tr><th>Producto</th><th>Se gastó / retiró</th><th>Último pedido servido</th><th class="r">Vendidas</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.n)}</b><br><span class="hint" style="margin:0">${r.state}${r.last.s==='disponible'||r.last.s==='añadido'?' ('+hm2(r.last.ts)+')':''}${r.ag>1?' · agotado '+r.ag+' veces':''}</span></td><td><b>${hm2(r.first)}</b></td><td>${r.o?`${nm(r.o)} · <b>${hm2(r.done?r.o.doneAt:r.o.ts)}</b><br><span class="hint" style="margin:0">${esc(r.o.w||'?')}${r.done?'':' · sin confirmar servido'}</span>`:'—'}</td><td class="r"><b>${r.q}</b> uds</td></tr>`).join('')}</tbody></table>`
+    :'<p class="hint" style="padding:18px 0;text-align:center">Todavía no se ha marcado ningún producto como agotado ni se ha retirado de la carta (solo se registra desde que se inició el hub con esta versión).</p>';
+  /* TIEMPO DE ESPERA EN COCINA */
+  const W=S.L.filter(o=>o.doneAt&&o.doneAt>=o.ts&&o.doneAt-o.ts<108e5).map(o=>({o,w:mn(o.doneAt-o.ts),g:o.goAt&&o.goAt>=o.ts?mn(o.goAt-o.ts):null})).sort((a,b)=>a.w-b.w);
+  const pend=S.L.filter(o=>!o.doneAt).length;let kit;
+  if(!W.length)kit='<p class="hint" style="padding:18px 0;text-align:center">Aún no hay pedidos terminados en cocina con tiempo registrado.</p>';
+  else{
+    const ws=W.map(x=>x.w),avg=ws.reduce((a,b)=>a+b,0)/ws.length,med=ws[Math.floor(ws.length/2)],p90=ws[Math.min(ws.length-1,Math.floor(ws.length*.9))],mx=W[W.length-1],gs=W.filter(x=>x.g!=null).map(x=>x.g),gav=gs.length?gs.reduce((a,b)=>a+b,0)/gs.length:null;
+    const H={};W.forEach(x=>{const h=new Date(x.o.ts).getHours();(H[h]=H[h]||[]).push(x.w)});
+    const hb=Object.keys(H).map(Number).sort((a,b)=>a-b).map(h=>({t:h,n:Math.round(H[h].reduce((a,b)=>a+b,0)/H[h].length*10)/10,lab:h+'h'}));
+    const P={};W.forEach(x=>(x.o.items||[]).forEach(i=>{(P[i.n]=P[i.n]||[]).push(x.w)}));
+    const pl=Object.entries(P).filter(([k,v])=>v.length>=2).map(([k,v])=>[k,v.reduce((a,b)=>a+b,0)/v.length,v.length]).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,a,c])=>({name:k,v:a,right:fm(a),sub:c+' pedidos'}));
+    const Wt={};W.forEach(x=>{const k=x.o.w||'?';(Wt[k]=Wt[k]||[]).push(x.w)});
+    const wl=Object.entries(Wt).map(([k,v])=>({name:k,v:v.reduce((a,b)=>a+b,0)/v.length,right:fm(v.reduce((a,b)=>a+b,0)/v.length),sub:v.length+' pedidos'})).sort((a,b)=>b.v-a.v).slice(0,8);
+    const fast=W.filter(x=>x.w<=5).length;
+    kit=`<div class="kpis"><div class="kpi"><small>ESPERA MEDIA</small><b>${fm(avg)}</b><span>${W.length} pedidos servidos</span></div>
+      <div class="kpi"><small>MEDIANA</small><b>${fm(med)}</b><span>la mitad esperó menos</span></div>
+      <div class="kpi"><small>EL 90% ESPERÓ MENOS DE</small><b>${fm(p90)}</b></div>
+      <div class="kpi"><small>LA MÁS LARGA</small><b>${fm(mx.w)}</b><span>${nm(mx.o)} · ${hm2(mx.o.ts)} · ${esc(mx.o.w||'?')}</span></div>
+      ${gav!=null?`<div class="kpi"><small>HASTA “MARCHANDO”</small><b>${fm(gav)}</b><span>media desde que se pide</span></div>`:''}
+      <div class="kpi"><small>SERVIDOS EN ≤ 5 MIN</small><b>${Math.round(fast/W.length*100)}%</b>${pend?`<span>${pend} aún sin servir</span>`:''}</div></div>
+      <h3 style="margin:14px 0 4px">Espera media según la hora del pedido (min)</h3>${barChart(hb,'n','var(--c2)','min',b=>b.lab)}
+      <div class="grid2"><div><h3 style="margin:14px 0 4px">Camareros con más espera</h3>${hbars(wl,'linear-gradient(90deg,#c9a36a,#e8c88e)')}</div>
+      <div><h3 style="margin:14px 0 4px">Productos más lentos</h3>${pl.length?hbars(pl,'linear-gradient(90deg,#c9a36a,#e8c88e)'):'<p class="hint">Hacen falta al menos 2 pedidos por producto.</p>'}</div></div>`;
+  }
+  return `<h2>AGOTADOS Y RETIRADOS DE LA CARTA</h2><div class="card pad">${sold}</div><h2>TIEMPO DE ESPERA EN COCINA</h2><div class="card pad">${kit}</div>`;
+}
 function repBody(S){
   const n=S.L.length,Dp=deep(S),hm=t=>t?hm2(t):'—';
   const dur=S.first?Math.max(.25,(S.last-S.first)/3600000):0;
@@ -291,6 +331,7 @@ function repBody(S){
   <div><h2>SE PIDEN JUNTOS</h2><div class="card pad">${hbars(cb,'linear-gradient(90deg,#c9a36a,#e8c88e)')}</div>
   <h2>PRODUCTOS POR PEDIDO</h2><div class="card pad">${barChart(szB,'n','var(--c3)','pedidos',b=>b.lab+(b.t?' uds':' ud'))}</div></div></div>
   ${more(S,Dp)}
+  ${ops(S)}
   ${facts.length?`<h2>DATOS CURIOSOS</h2><div class="facts">${facts.map(f=>`<div>${f}</div>`).join('')}</div>`:''}`;
 }
 function share(){
