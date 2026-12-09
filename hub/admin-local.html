@@ -262,7 +262,11 @@ function ops(S){
     return{n,first:first.ts,state,ag,last,q,o:lastOrd,done:!!served};
   }).sort((a,b)=>a.first-b.first);
   const sold=rows.length?`<table><thead><tr><th>Producto</th><th>Se gastó / retiró</th><th>Último pedido servido</th><th class="r">Vendidas</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.n)}</b><br><span class="hint" style="margin:0">${r.state}${r.last.s==='disponible'||r.last.s==='añadido'?' ('+hm2(r.last.ts)+')':''}${r.ag>1?' · agotado '+r.ag+' veces':''}</span></td><td><b>${hm2(r.first)}</b></td><td>${r.o?`${nm(r.o)} · <b>${hm2(r.done?r.o.doneAt:r.o.ts)}</b><br><span class="hint" style="margin:0">${esc(r.o.w||'?')}${r.done?'':' · sin confirmar servido'}</span>`:'—'}</td><td class="r"><b>${r.q}</b> uds</td></tr>`).join('')}</tbody></table>`
-    :'<p class="hint" style="padding:18px 0;text-align:center">Todavía no se ha marcado ningún producto como agotado ni se ha retirado de la carta (solo se registra desde que se inició el hub con esta versión).</p>';
+    :'<p class="hint" style="padding:18px 0;text-align:center">No hay agotados ni retiradas registrados con hora exacta (solo se guardan desde que se inició el hub con esta versión).</p>';
+  /* ESTIMACIÓN CON DATOS ANTIGUOS: última venta de cada producto */
+  const lastS={};S.L.forEach(o=>(o.items||[]).forEach(i=>{const t=o.doneAt||o.ts;if(!lastS[i.n]||t>lastS[i.n].t)lastS[i.n]={t,o,done:!!o.doneAt}}));
+  const cut=S.last-30*60000,est=Object.entries(lastS).filter(([n,v])=>!names.includes(n)&&v.t<cut&&!(E.sold||[]).some(e=>e.n===n)).sort((a,b)=>a[1].t-b[1].t);
+  const estH=est.length?`<h3 style="margin:16px 0 4px">Productos que dejaron de venderse antes del final <span class="hint" style="margin:0">(estimado con los pedidos: sin ventas en los últimos 30 min)</span></h3><table><thead><tr><th>Producto</th><th>Última venta</th><th>Último pedido</th><th class="r">Vendidas</th></tr></thead><tbody>${est.map(([n,v])=>`<tr><td><b>${esc(n)}</b></td><td><b>${hm2(v.t)}</b></td><td>${nm(v.o)} · ${esc(v.o.w||'?')}${v.done?'':' <span class="hint" style="margin:0">(hora de pedido)</span>'}</td><td class="r">${(S.items[n]||{}).q||0} uds</td></tr>`).join('')}</tbody></table>`:'';
   /* TIEMPO DE ESPERA EN COCINA */
   const W=S.L.filter(o=>o.doneAt&&o.doneAt>=o.ts&&o.doneAt-o.ts<108e5).map(o=>({o,w:mn(o.doneAt-o.ts),g:o.goAt&&o.goAt>=o.ts?mn(o.goAt-o.ts):null})).sort((a,b)=>a.w-b.w);
   const pend=S.L.filter(o=>!o.doneAt).length;let kit;
@@ -286,7 +290,7 @@ function ops(S){
       <div class="grid2"><div><h3 style="margin:14px 0 4px">Camareros con más espera</h3>${hbars(wl,'linear-gradient(90deg,#c9a36a,#e8c88e)')}</div>
       <div><h3 style="margin:14px 0 4px">Productos más lentos</h3>${pl.length?hbars(pl,'linear-gradient(90deg,#c9a36a,#e8c88e)'):'<p class="hint">Hacen falta al menos 2 pedidos por producto.</p>'}</div></div>`;
   }
-  return `<h2>AGOTADOS Y RETIRADOS DE LA CARTA</h2><div class="card pad">${sold}</div><h2>TIEMPO DE ESPERA EN COCINA</h2><div class="card pad">${kit}</div>`;
+  return `<h2>AGOTADOS Y RETIRADOS DE LA CARTA</h2><div class="card pad">${sold}${estH}</div><h2>TIEMPO DE ESPERA EN COCINA</h2><div class="card pad">${kit}</div>`;
 }
 function repBody(S){
   const n=S.L.length,Dp=deep(S),hm=t=>t?hm2(t):'—';

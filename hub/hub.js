@@ -53,6 +53,11 @@ function replayTo(c){
   const kinds=REPLAY[c.role];if(!kinds)return;
   Object.values(sync.log).forEach(e=>kinds.forEach(k=>{if(e[k]){try{const m=JSON.parse(e[k]);m.rp=1;wsSend(c,JSON.stringify(m))}catch{}}}));
 }
+function backfill(){ // recupera hora de "marchando" y de terminado de pedidos antiguos a partir del registro de sincronización
+  let ch=0;Object.keys(sync.log||{}).forEach(id=>{const o=ledger[id],l=sync.log[id];if(!o||!l||!l.status)return;let m;try{m=JSON.parse(l.status)}catch{return}
+    if(m.go&&!o.goAt){o.goAt=+m.go;ch++}if(m.st==='done'&&m.u&&!o.doneAt){o.doneAt=+m.u;ch++}});
+  if(ch){saveLedger();log('Recuperados '+ch+' tiempos de cocina de pedidos anteriores')}
+}
 const saveLedger=()=>{clearTimeout(lsave);lsave=setTimeout(()=>writeJ(LEDGER,ledger),1500)};
 function track(raw,src){
   let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;
@@ -94,6 +99,7 @@ const server=http.createServer((req,res)=>{
   if(p.startsWith('/api/admin/')){
     if(!same(req.headers['x-pin']||u.searchParams.get('pin')||'',PIN()))return send(res,401,'{"error":"PIN incorrecto"}');
     if(p==='/api/admin/state'){
+      backfill();
       const cl={barra:0,cocina:0,caja:0};clients.forEach(c=>{if(cl[c.role]!=null)cl[c.role]++});
       const names=new Map();const add=n=>{if(n&&!names.has(norm(n)))names.set(norm(n),n)};
       Object.values(ledger).forEach(o=>add(o.w));(cfg().bizum||[]).forEach(add);Object.keys(local.bizum).forEach(add);

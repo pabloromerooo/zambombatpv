@@ -88,3 +88,7 @@ En el panel y en el informe compartido salen dos secciones nuevas:
 - **Tiempo de espera en cocina**: media, mediana, 90%, la más larga, tiempo hasta "marchando", espera por hora, por camarero y por producto.
 
 Solo se registra desde que arrancas el hub con esta versión; "Borrar datos de la noche" también limpia estos eventos.
+
+### Con los datos de una noche ya hecha
+
+Al abrir el panel, el hub recupera solo los tiempos de cocina (cuándo se puso "marchando" y cuándo se terminó) de los pedidos antiguos a partir de `hub/data/sync.json`, y estima cuándo se gastó cada producto con su última venta. Para que salga, abre el panel con la misma carpeta `hub/data` de esa noche y no pulses "Borrar datos de la noche".
