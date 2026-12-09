@@ -552,6 +552,13 @@ async function unpackOrder(code){
   const j=JSON.parse(new TextDecoder().decode(u8));
   return{id:j.id,w:j.w,items:j.i.map(([n,p,q,x,k])=>({n,p,q,x:x||'',k:k||'c'})),total:j.i.reduce((t,[n,p,q])=>t+Math.round(p*100)*q,0)/100,ts:j.ts,tb:j.tb||'',d:j.d||0};
 }
+async function unpackCust(code){
+  const [h,z]=code.split('~');if(h!=='C1'||!z)throw new Error('QR no válido');
+  let u8=unb64(z.slice(1));if(z[0]==='Z')u8=await pipe(u8,DecompressionStream,'deflate-raw');
+  const j=JSON.parse(new TextDecoder().decode(u8));
+  if(!j.id||!Array.isArray(j.i))throw new Error('QR no válido');
+  return{id:String(j.id).slice(0,40),tb:String(j.tb||'').slice(0,30),ts:j.ts||Date.now(),i:j.i.map(([n,q,x])=>({n:String(n),q:Math.max(1,Math.min(99,+q||1)),x:String(x||'')}))};
+}
 /* ---------- QR: dibujar y escanear ---------- */
 function drawQR(canvas,text){
   const q=qrcode(0,'L');q.addData(text);q.make();
@@ -581,7 +588,7 @@ function startScan(video,onCode,onErr,facing,onReady){
               cx.drawImage(video,0,0,cv.width,cv.height);
               const d=cx.getImageData(0,0,cv.width,cv.height),r=jsQR(d.data,d.width,d.height,{inversionAttempts:'dontInvert'});txt=r?r.data:'';
             }
-            if(/^(S1|Q1)/.test(txt)&&(txt!==last||Date.now()-lastT>4000)){last=txt;lastT=Date.now();buzz(40);onCode(txt)}
+            if(/^(S1|Q1|C1)/.test(txt)&&(txt!==last||Date.now()-lastT>4000)){last=txt;lastT=Date.now();buzz(40);onCode(txt)}
           }
         }catch{}
         if(!stop)setTimeout(loop,110);
@@ -923,7 +930,7 @@ function changeRole(){location.hash='';store.set('zmb.role','');location.reload(
    ===================================================================== */
 let orders=[],byId=new Map();          // pedidos de este dispositivo
 let cart=store.get('zmb.cart',{}),waiter=store.get('zmb.w','');
-let curCat=0,kLast=0,wasAlive=false,sendLock=false;
+let curCat=0,kLast=0,wasAlive=false,sendLock=false,custCart=null; // custCart={id,sig,tb}: pedido de cliente cargado en el carrito
 const barAlive=()=>Date.now()-kLast<ALIVE_MS;
 const outstanding=()=>orders.filter(o=>o.st!=='done'&&!(o.st==='void'&&!o.vp));
 const priceOf=n=>{for(const c of MENU)for(const i of c.items)if(i.n===n)return i.p;return null};
@@ -1125,7 +1132,7 @@ function askPay(total,onPick){
   [1,2].forEach(x=>{if(!opts.includes(x))opts.push(x)});
   const lab=(d,i)=>d===0?'Nada':(i<3&&(R(total+d)===r1||R(total+d)===r5)&&d!==1&&d!==2?`Redondear a ${eur(total+d)}`:`+${eur(d).replace(/,00/,'')}`);
   const m=modal(`<h2>Cobrar</h2><div class="paytot" data-t>${eur(total)}</div>
-    <input class="ninp" data-tb maxlength="20" placeholder="Nombre del cliente (opcional)" style="margin-bottom:6px">
+    <input class="ninp" data-tb maxlength="20" placeholder="Nombre del cliente (opcional)" value="${custCart&&custCart.sig===JSON.stringify(cart)?esc(custCart.tb.slice(0,20)):''}" style="margin-bottom:6px">
     <label>DONATIVO (opcional)</label><div class="nchips" data-d>${opts.map((d,i)=>`<button class="nchip ${d===0?'sel':''}" data-v="${d}">${lab(d,i)}</button>`).join('')}</div>
     <div class="payg" style="grid-template-columns:repeat(${Object.keys(PAYS).filter(k=>k!=='bizum'||bizumOK()).length},1fr)">${Object.entries(PAYS).filter(([k])=>k!=='bizum'||bizumOK()).map(([k,[l,ic]])=>`<button class="payb ${k}" data-p="${k}"><i>${ic}</i>${l}</button>`).join('')}</div>`);
   const tbv=()=>$('[data-tb]',m)?$('[data-tb]',m).value.trim():'';let tbs='';
@@ -1179,8 +1186,9 @@ function submitOrder(){
   sendLock=true;setTimeout(()=>sendLock=false,600);
   const snap=items.map(i=>({n:i.n,p:i.p,q:i.q,x:i.x,k:i.k})),tot=cartTotal(),w=waiter;
   askPay(tot,({pay,don,tb,gv,tk,rm})=>{
-    const o={id:DEV+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),w,items:snap,total:tot,ts:Date.now(),st:'queued',num:null,pay,paid:!viaCaja(pay),gv:(pay==='efectivo'||(pay==='mixto'&&rm==='efectivo'))?gv:0,tk:pay==='mixto'?tk:0,rm:pay==='mixto'?rm:'',don,tb,go:null,sd:{},g:snap.map(()=>0)};
-    cart={};updateCart();                      // carrito limpio al instante
+    const cc=custCart&&custCart.sig===JSON.stringify(cart)?custCart:null;
+    const o={id:cc?cc.id:DEV+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),w,items:snap,total:tot,ts:Date.now(),st:'queued',num:null,pay,paid:!viaCaja(pay),gv:(pay==='efectivo'||(pay==='mixto'&&rm==='efectivo'))?gv:0,tk:pay==='mixto'?tk:0,rm:pay==='mixto'?rm:'',don,tb:tb||(cc?cc.tb:''),go:null,sd:{},g:snap.map(()=>0)};
+    cart={};custCart=null;updateCart();                      // carrito limpio al instante
     orders.push(o);byId.set(o.id,o);transmit(o);DB.put(o);
     buzz([30,30,60]);
     toast(barAlive()?'✔ Enviado a cocina':'⏳ Sin cocina: guardado en cola',{kind:barAlive()?'ok':'warn',ms:1600});
@@ -1264,6 +1272,7 @@ function barMenu(){
     <button class="mrow" data-a="caja"><i>${ICON.cash}</i>Resumen de ventas de este móvil</button>
     <button class="mrow" data-a="drk"><i>${ICON.glass}</i>Bebidas por servir</button>
     <button class="mrow" data-a="hist"><i>${ICON.receipt}</i>Pedidos (anular / editar)</button>
+    <button class="mrow" data-a="cus"><i>${ICON.qr}</i>Escanear pedido de cliente</button>
     <button class="mrow" data-a="sgv"><i>${ICON.wifi}</i>Enviar entregas al servidor (tiempos de espera)</button>
     <button class="mrow" data-a="arq"><i>${ICON.cash}</i>Arqueo de efectivo</button>
     <button class="mrow" data-a="tot"><i>${ICON.receipt}</i>Marcador de recaudación</button>
@@ -1277,7 +1286,7 @@ function barMenu(){
     const a=b.dataset.a;m.close();
     if(a==='caja')openReport(orders,`BARRA · dispositivo ${DEV}`,`Pendientes de sincronizar con cocina: ${orders.filter(o=>o.st==='queued'||o.st==='sent').length}`+arqText());
     else if(a==='diag')openDiag();else if(a==='arq')openArqueo();else if(a==='tot')openScore(barScore);
-    else if(a==='sgv'){let n=0;orders.forEach(o=>{if(dlTime(o)){sendGiven(o,1);n++}});toast(n?`Enviadas ${n} entregas al servidor`:'No hay entregas guardadas en este móvil',{kind:n?'ok':'warn'})}else if(a==='hist')barHistory();else if(a==='drk')barDrinks();else if(a==='net')barPairing();else if(a==='qr')barQR();else if(a==='role')changeRole();else if(a==='admin')location.href='/admin';else if(a==='out')confirmBox('Para volver a entrar necesitarás internet.','CERRAR SESIÓN',()=>doLogout());
+    else if(a==='cus')scanCustomer();else if(a==='sgv'){let n=0;orders.forEach(o=>{if(dlTime(o)){sendGiven(o,1);n++}});toast(n?`Enviadas ${n} entregas al servidor`:'No hay entregas guardadas en este móvil',{kind:n?'ok':'warn'})}else if(a==='hist')barHistory();else if(a==='drk')barDrinks();else if(a==='net')barPairing();else if(a==='qr')barQR();else if(a==='role')changeRole();else if(a==='admin')location.href='/admin';else if(a==='out')confirmBox('Para volver a entrar necesitarás internet.','CERRAR SESIÓN',()=>doLogout());
     else if(a==='reset')confirmBox('Se borrarán todos los pedidos de este móvil. Descarga antes el cierre de caja.','BORRAR TODO',async()=>{await DB.clear();orders=[];byId.clear();cart={};updateCart();updatePill();toast('Datos borrados',{kind:'warn'})});
   });
 }
@@ -1414,6 +1423,29 @@ function openScore(get){
   const draw=()=>{const d=get(),g=GOAL();$('[data-v]',m).textContent=eur(d.c/100);$('[data-s]',m).textContent=`${d.n} pedidos · ${d.src||''}`;
     const b=$('[data-b]',m);b.hidden=!g;if(g){const p=Math.min(100,d.c/100/g*100);$('i',b).style.width=p+'%';$('[data-g]',m).textContent=`${Math.round(d.c/100/g*100)}% del objetivo de ${eur(g)}`}};
   draw();const iv=setInterval(draw,1000);m.onclose=()=>clearInterval(iv);
+}
+function scanCustomer(){
+  if(Object.keys(cart).length){toast('Termina o vacía el pedido que tienes abierto antes de escanear',{kind:'warn',ms:3500});return}
+  const m=modal(`<h2>Escanear pedido de cliente</h2><p class="hint">Pídele al cliente que te enseñe su QR. Se carga el pedido y solo tienes que cobrar.</p>
+    <div class="scan"><video playsinline muted></video><div class="frame"></div></div>
+    <div class="st" style="text-align:center;margin:6px 0" data-n>Apunta a su pantalla</div><button class="btn full" data-flip>Cambiar cámara</button>`);
+  let facing='environment',stop=()=>{},busy=false;
+  const onCode=async c=>{
+    if(busy||!c.startsWith('C1'))return;busy=true;
+    try{
+      const o=await unpackCust(c);
+      if(byId.has(o.id)){toast('Este QR ya está cobrado',{kind:'bad',ms:3500});buzz([80,40,80]);return}
+      if(window.HUB){try{const r=await (await fetch('/api/used?id='+encodeURIComponent(o.id),{cache:'no-store'})).json();if(r.used){toast('Este QR ya está cobrado en otra barra',{kind:'bad',ms:3500});buzz([80,40,80]);return}}catch{}}
+      const miss=[],nc={};
+      o.i.forEach(i=>{if(priceOf(i.n)==null||SOLD.has(i.n)){miss.push(i.n);return}const k=i.x?i.n+SEP+i.x:i.n;nc[k]=(nc[k]||0)+i.q});
+      if(!Object.keys(nc).length){toast('Ninguno de los productos está disponible',{kind:'bad',ms:3500});return}
+      cart=nc;custCart={id:o.id,sig:JSON.stringify(cart),tb:o.tb};updateCart();stop();m.close();
+      if(miss.length)toast('Quitados (no disponibles): '+miss.join(', '),{kind:'warn',ms:5000});
+      submitOrder();
+    }catch{toast('QR no válido',{kind:'bad'})}finally{setTimeout(()=>busy=false,1200)}
+  };
+  const go=()=>{stop();stop=startScan($('video',m),onCode,()=>{$('[data-n]',m).textContent='Cámara no disponible';$('[data-n]',m).className='st bad'},facing)};
+  m.onclose=()=>stop();$('[data-flip]',m).onclick=()=>{facing=facing==='user'?'environment':'user';go()};go();
 }
 async function barQR(){
   const pend=orders.filter(o=>o.st==='queued'||o.st==='sent');

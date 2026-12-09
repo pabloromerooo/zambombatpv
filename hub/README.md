@@ -99,3 +99,12 @@ Si una hora exacta de agotado no se guardó, en el panel (sección "Agotados y r
 
 - **Exacto (a partir de ahora):** el hub guarda cuándo cocina termina cada pedido; la espera es hora de terminado − hora del pedido.
 - **Aproximado (noches anteriores):** el camarero marca en su móvil que ha entregado el pedido, y esa hora se usa como aproximación. Los móviles de camarero ahora la mandan al hub en cuanto la marcan. Para las noches ya hechas: en cada móvil de camarero, menú → **Enviar entregas al servidor (tiempos de espera)** con el hub conectado. Solo vale si no se ha pulsado "Nueva noche (borrar datos)" en ese móvil. El panel indica cuántos tiempos son aproximados.
+
+## Pedido por QR (el cliente pide en su móvil)
+
+1. El cliente abre `http://IP-DEL-HUB:8787/pedir` (también `pedir.html` en la web: `https://solera.voldenstudio.com/pedir.html`), elige lo que quiere y pulsa **Terminar**. Le sale un QR con su pedido (sin precios) y, si quiere, su mesa o nombre.
+2. El camarero abre el menú → **Escanear pedido de cliente**, apunta al QR y se abre directamente la pantalla de cobro con el pedido cargado. Elige el método de pago como siempre; el pedido llega a cocina y caja.
+3. Los precios los pone el móvil del camarero con su propia carta (el QR no los lleva, no se pueden manipular). Los productos agotados o que ya no existen se quitan y se avisa.
+4. Un QR solo se cobra una vez: si se vuelve a escanear sale "Este QR ya está cobrado" (en esta barra y, si hay hub, en cualquiera).
+
+Con el hub, los agotados que marca cocina salen ya como "Agotado" en la página del cliente. Si el cliente la abre desde la web (con datos móviles) ve la carta completa. Para que los clientes abran la dirección del hub tienen que estar en el WiFi del hub; imprime un QR con ese enlace para las mesas.

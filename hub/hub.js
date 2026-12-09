@@ -95,6 +95,8 @@ const server=http.createServer((req,res)=>{
   if(p==='/api/join'){return same(u.searchParams.get('code')||'',CODE())?send(res,200,JSON.stringify({ok:true,event:cfg().event||'',bizum:bizumOn(u.searchParams.get('name'))})):send(res,401,'{"error":"código incorrecto"}')}
   if(p==='/api/config'){const c=cfg();return send(res,200,JSON.stringify({menu:c.menu||null,goal:c.goal||0,event:c.event||''}))}
   if(p==='/api/info')return send(res,200,JSON.stringify({ips:ips(),port:PORT,clients:[...clients].filter(c=>c.role!=='hub').map(c=>({role:c.role,dev:c.dev})),peers:PEERS(),self:ips().map(i=>i+':'+PORT)}));
+  if(p==='/api/sold')return send(res,200,JSON.stringify({list:ev.now||[]}));
+  if(p==='/api/used'){const id=String(u.searchParams.get('id')||'');return send(res,200,JSON.stringify({used:!!(id&&ledger[id]&&!ledger[id].void)}))}
   if(p==='/api/ping')return send(res,200,'{"ok":true}');
   if(p==='/admin'||p==='/admin/'||p==='/admin.html'){return fs.readFile(path.join(__dirname,'admin-local.html'),(e,b)=>e?send(res,404,'no'):send(res,200,b,'text/html; charset=utf-8'))}
   if(p.startsWith('/api/admin/')){
@@ -130,9 +132,9 @@ const server=http.createServer((req,res)=>{
     }
     return send(res,404,'no');
   }
-  const m=p.match(/^\/(index\.html|manifest\.json|sw\.js|[\w-]+\.png)?$/);
+  const m=p.match(/^\/(index\.html|pedir(?:\.html)?|manifest\.json|sw\.js|[\w-]+\.png)?$/);
   if(!m)return send(res,404,'no');
-  const f=m[1]||'index.html',file=path.join(ROOT,f);
+  const f=/^pedir/.test(m[1]||'')?'pedir.html':(m[1]||'index.html'),file=path.join(ROOT,f);
   fs.readFile(file,(e,buf)=>{
     if(e)return send(res,404,'no');
     if(f==='index.html')buf=Buffer.from(buf.toString().replace('<head>','<head><script>window.HUB=1</script>'));
