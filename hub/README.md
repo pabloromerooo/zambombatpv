@@ -94,3 +94,8 @@ Solo se registra desde que arrancas el hub con esta versión; "Borrar datos de l
 Al abrir el panel, el hub recupera solo los tiempos de cocina (cuándo se puso "marchando" y cuándo se terminó) de los pedidos antiguos a partir de `hub/data/sync.json`, y estima cuándo se gastó cada producto con su última venta. Para que salga, abre el panel con la misma carpeta `hub/data` de esa noche y no pulses "Borrar datos de la noche".
 
 Si una hora exacta de agotado no se guardó, en el panel (sección "Agotados y retirados") puedes apuntarla a mano: eliges el producto, la hora y "Guardar hora". Esa parte no sale en el informe compartido, pero la hora apuntada sí.
+
+## Tiempo de espera: exacto y aproximado
+
+- **Exacto (a partir de ahora):** el hub guarda cuándo cocina termina cada pedido; la espera es hora de terminado − hora del pedido.
+- **Aproximado (noches anteriores):** el camarero marca en su móvil que ha entregado el pedido, y esa hora se usa como aproximación. Los móviles de camarero ahora la mandan al hub en cuanto la marcan. Para las noches ya hechas: en cada móvil de camarero, menú → **Enviar entregas al servidor (tiempos de espera)** con el hub conectado. Solo vale si no se ha pulsado "Nueva noche (borrar datos)" en ese móvil. El panel indica cuántos tiempos son aproximados.

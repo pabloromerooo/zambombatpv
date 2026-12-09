@@ -1264,6 +1264,7 @@ function barMenu(){
     <button class="mrow" data-a="caja"><i>${ICON.cash}</i>Resumen de ventas de este móvil</button>
     <button class="mrow" data-a="drk"><i>${ICON.glass}</i>Bebidas por servir</button>
     <button class="mrow" data-a="hist"><i>${ICON.receipt}</i>Pedidos (anular / editar)</button>
+    <button class="mrow" data-a="sgv"><i>${ICON.wifi}</i>Enviar entregas al servidor (tiempos de espera)</button>
     <button class="mrow" data-a="arq"><i>${ICON.cash}</i>Arqueo de efectivo</button>
     <button class="mrow" data-a="tot"><i>${ICON.receipt}</i>Marcador de recaudación</button>
     <button class="mrow" data-a="net"><i>${ICON.wifi}</i>Conectar con cocina</button>
@@ -1276,7 +1277,7 @@ function barMenu(){
     const a=b.dataset.a;m.close();
     if(a==='caja')openReport(orders,`BARRA · dispositivo ${DEV}`,`Pendientes de sincronizar con cocina: ${orders.filter(o=>o.st==='queued'||o.st==='sent').length}`+arqText());
     else if(a==='diag')openDiag();else if(a==='arq')openArqueo();else if(a==='tot')openScore(barScore);
-    else if(a==='hist')barHistory();else if(a==='drk')barDrinks();else if(a==='net')barPairing();else if(a==='qr')barQR();else if(a==='role')changeRole();else if(a==='admin')location.href='/admin';else if(a==='out')confirmBox('Para volver a entrar necesitarás internet.','CERRAR SESIÓN',()=>doLogout());
+    else if(a==='sgv'){let n=0;orders.forEach(o=>{if(dlTime(o)){sendGiven(o,1);n++}});toast(n?`Enviadas ${n} entregas al servidor`:'No hay entregas guardadas en este móvil',{kind:n?'ok':'warn'})}else if(a==='hist')barHistory();else if(a==='drk')barDrinks();else if(a==='net')barPairing();else if(a==='qr')barQR();else if(a==='role')changeRole();else if(a==='admin')location.href='/admin';else if(a==='out')confirmBox('Para volver a entrar necesitarás internet.','CERRAR SESIÓN',()=>doLogout());
     else if(a==='reset')confirmBox('Se borrarán todos los pedidos de este móvil. Descarga antes el cierre de caja.','BORRAR TODO',async()=>{await DB.clear();orders=[];byId.clear();cart={};updateCart();updatePill();toast('Datos borrados',{kind:'warn'})});
   });
 }
@@ -1290,7 +1291,18 @@ function cancelOrder(o,reload){
 /* ---------- bebidas por servir (solo barra): pendientes / hechas ---------- */
 const pendDrinks=()=>{const r=[];orders.filter(o=>o.st!=='void').sort((a,b)=>a.ts-b.ts).forEach(o=>{const rows=[];o.items.forEach((it,i)=>{if(isDrink(it)){const rem=it.q-givenOf(o,i);if(rem>0)rows.push({i,it,rem})}});if(rows.length)r.push({o,rows})});return r};
 const pendCount=()=>pendDrinks().reduce((s,x)=>s+x.rows.reduce((a,r)=>a+r.rem,0),0);
-function giveDrink(o,i,d){if(!o.g)o.g=o.items.map(()=>0);if(!o.gt)o.gt=o.items.map(()=>0);o.g[i]=Math.max(0,Math.min(o.items[i].q,(o.g[i]||0)+d));o.gt[i]=Date.now();DB.put(o)}
+function dlTime(o){ // hora en la que el camarero terminó de entregar todo el pedido (o la mejor aproximación)
+  if(o.dt)return o.dt;if(!o.g||o.st==='void')return 0;
+  if(!o.items.every((it,i)=>itemDone(o,i)))return 0;
+  return Math.max(0,...(o.gt||[]).map(x=>x||0));
+}
+function sendGiven(o,retro){
+  if(!o.g)return;const full=o.items.every((it,i)=>itemDone(o,i));
+  if(!retro){if(full){if(!o.dt)o.dt=Date.now()}else delete o.dt;DB.put(o)}
+  const dt=retro?dlTime(o):(o.dt||0);
+  Net.send({t:'given',dev:DEV,id:o.id,dt,rt:retro?1:0});
+}
+function giveDrink(o,i,d){if(!o.g)o.g=o.items.map(()=>0);if(!o.gt)o.gt=o.items.map(()=>0);o.g[i]=Math.max(0,Math.min(o.items[i].q,(o.g[i]||0)+d));o.gt[i]=Date.now();DB.put(o);sendGiven(o)}
 function barDrinks(tab='pen'){
   $$('.ovl[data-drk]').forEach(x=>x.remove());
   const P=pendDrinks(),done=[];
@@ -1358,9 +1370,9 @@ function ticketView(id,filter='act',q=''){
   const back=()=>{setName(o,$('[data-nm]',m).value);barHistory(filter,q)};
   m.onclose=null;$('.x',m).onclick=back;$('[data-close]',m).onclick=back;
   $('[data-nm]',m).onchange=()=>setName(o,$('[data-nm]',m).value);
-  $$('[data-p]',m).forEach(b=>b.onclick=()=>{const i=+b.dataset.p;if(!o.g)o.g=o.items.map(()=>0);if(itemDone(o,i)&&o.g[i]<o.items[i].q)o.g[i]=o.items[i].q;o.g[i]=Math.min(o.items[i].q,(o.g[i]||0)+1);o.gt=o.gt||o.items.map(()=>0);o.gt[i]=Date.now();DB.put(o);buzz(15);setName(o,$('[data-nm]',m).value);again()});
-  $$('[data-m]',m).forEach(b=>b.onclick=()=>{const i=+b.dataset.m;if(!o.g)o.g=o.items.map(()=>0);if(itemDone(o,i)&&o.g[i]<o.items[i].q)o.g[i]=o.items[i].q;o.g[i]=Math.max(0,(o.g[i]||0)-1);DB.put(o);buzz(10);setName(o,$('[data-nm]',m).value);again()});
-  $$('[data-all]',m).forEach(b=>b.onclick=()=>{o.g=o.items.map(i=>i.q);DB.put(o);buzz(25);setName(o,$('[data-nm]',m).value);again()});
+  $$('[data-p]',m).forEach(b=>b.onclick=()=>{const i=+b.dataset.p;if(!o.g)o.g=o.items.map(()=>0);if(itemDone(o,i)&&o.g[i]<o.items[i].q)o.g[i]=o.items[i].q;o.g[i]=Math.min(o.items[i].q,(o.g[i]||0)+1);o.gt=o.gt||o.items.map(()=>0);o.gt[i]=Date.now();DB.put(o);sendGiven(o);buzz(15);setName(o,$('[data-nm]',m).value);again()});
+  $$('[data-m]',m).forEach(b=>b.onclick=()=>{const i=+b.dataset.m;if(!o.g)o.g=o.items.map(()=>0);if(itemDone(o,i)&&o.g[i]<o.items[i].q)o.g[i]=o.items[i].q;o.g[i]=Math.max(0,(o.g[i]||0)-1);DB.put(o);sendGiven(o);buzz(10);setName(o,$('[data-nm]',m).value);again()});
+  $$('[data-all]',m).forEach(b=>b.onclick=()=>{o.g=o.items.map(i=>i.q);o.gt=(o.gt||o.items.map(()=>0)).map((x,i)=>x||Date.now());DB.put(o);sendGiven(o);buzz(25);setName(o,$('[data-nm]',m).value);again()});
   $$('[data-void]',m).forEach(b=>b.onclick=()=>confirmBox(`Se anulará el pedido #${pad(o.num||0)} (${eur(o.total)}). Si ya has cobrado, devuelve el dinero.`,'ANULAR',()=>{cancelOrder(o,false);barHistory(filter,q)}));
   $$('[data-edit]',m).forEach(b=>b.onclick=()=>confirmBox('Se anula este pedido y sus productos vuelven al carrito para corregirlos. El cobro habrá que repetirlo.','EDITAR',()=>{cancelOrder(o,true);const x=$('.ovl[data-hist]');if(x)x.remove()}));
   $$('[data-rush]',m).forEach(b=>b.onclick=()=>{o.rush=Date.now();DB.put(o);Net.send({t:'rush',dev:DEV,id:o.id});toast('⚡ Cocina avisada: prisa',{kind:'ok'});buzz(40);again()});

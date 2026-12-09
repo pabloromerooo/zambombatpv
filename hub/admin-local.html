@@ -271,11 +271,11 @@ function ops(S,ed){
   const cut=S.last-30*60000,est=Object.entries(lastS).filter(([n,v])=>!names.includes(n)&&v.t<cut&&!(E.sold||[]).some(e=>e.n===n)).sort((a,b)=>a[1].t-b[1].t);
   const estH=est.length?`<h3 style="margin:16px 0 4px">Productos que dejaron de venderse antes del final <span class="hint" style="margin:0">(estimado con los pedidos: sin ventas en los últimos 30 min)</span></h3><table><thead><tr><th>Producto</th><th>Última venta</th><th>Último pedido</th><th class="r">Vendidas</th></tr></thead><tbody>${est.map(([n,v])=>`<tr><td><b>${esc(n)}</b></td><td><b>${hm2(v.t)}</b></td><td>${nm(v.o)} · ${esc(v.o.w||'?')}${v.done?'':' <span class="hint" style="margin:0">(hora de pedido)</span>'}</td><td class="r">${(S.items[n]||{}).q||0} uds</td></tr>`).join('')}</tbody></table>`:'';
   /* TIEMPO DE ESPERA EN COCINA */
-  const W=S.L.filter(o=>o.doneAt&&o.doneAt>=o.ts&&o.doneAt-o.ts<108e5).map(o=>({o,w:mn(o.doneAt-o.ts),g:o.goAt&&o.goAt>=o.ts?mn(o.goAt-o.ts):null})).sort((a,b)=>a.w-b.w);
+  const endOf=o=>o.doneAt||o.dlAt||0,W=S.L.filter(o=>endOf(o)>=o.ts&&endOf(o)&&endOf(o)-o.ts<108e5).map(o=>({o,ap:!o.doneAt,w:mn(endOf(o)-o.ts),g:o.goAt&&o.goAt>=o.ts?mn(o.goAt-o.ts):null})).sort((a,b)=>a.w-b.w);const nAp=W.filter(x=>x.ap).length;
   const pend=S.L.filter(o=>!o.doneAt).length;let kit;
   const G=S.L.filter(o=>o.goAt&&o.goAt>=o.ts&&o.goAt-o.ts<108e5).map(o=>mn(o.goAt-o.ts)),KD=D.kdiag;
-  if(!W.length)kit=`<p class="hint" style="padding:18px 0 6px;text-align:center">No hay ningún pedido con la hora en que cocina lo terminó.</p>
-    <p class="hint" style="margin:0;text-align:left">${!KD?'<b style="color:#e8c88e">El hub sigue arrancado con la versión antigua:</b> ciérralo (Ctrl+C), actualiza el repositorio (<code>git pull</code>) y vuelve a arrancarlo con la misma carpeta de datos.':`Estados de cocina guardados en el hub: <b>${KD.sync}</b> · pedidos con hora de “marchando”: <b>${G.length}</b> de ${S.L.length}. ${KD.sync?'':'El hub de esa noche no llegó a guardar los estados de cocina, así que de esa noche no se pueden recuperar.'}`}</p>
+  if(!W.length)kit=`<p class="hint" style="padding:18px 0 6px;text-align:center">No hay ningún pedido con hora de cocina ni de entrega del camarero.</p>
+    <p class="hint" style="margin:0;text-align:left">${!KD?'<b style="color:#e8c88e">El hub sigue arrancado con la versión antigua:</b> ciérralo (Ctrl+C), actualiza el repositorio (<code>git pull</code>) y vuelve a arrancarlo con la misma carpeta de datos.':`Estados de cocina guardados en el hub: <b>${KD.sync}</b> · pedidos con hora de “marchando”: <b>${G.length}</b> de ${S.L.length}. ${KD.sync?'':'Para tener un dato aproximado, abre en cada móvil de camarero el menú → “Enviar entregas al servidor” (con el hub conectado): se usa la hora en que el camarero marcó cada pedido como entregado.'}`}</p>
     ${G.length?`<div class="kpis" style="margin-top:12px"><div class="kpi"><small>HASTA “MARCHANDO”</small><b>${fm(G.reduce((a,b)=>a+b,0)/G.length)}</b><span>media desde que se pide · ${G.length} pedidos</span></div></div>`:''}`;
   else{
     const ws=W.map(x=>x.w),avg=ws.reduce((a,b)=>a+b,0)/ws.length,med=ws[Math.floor(ws.length/2)],p90=ws[Math.min(ws.length-1,Math.floor(ws.length*.9))],mx=W[W.length-1],gs=W.filter(x=>x.g!=null).map(x=>x.g),gav=gs.length?gs.reduce((a,b)=>a+b,0)/gs.length:null;
@@ -286,12 +286,13 @@ function ops(S,ed){
     const Wt={};W.forEach(x=>{const k=x.o.w||'?';(Wt[k]=Wt[k]||[]).push(x.w)});
     const wl=Object.entries(Wt).map(([k,v])=>({name:k,v:v.reduce((a,b)=>a+b,0)/v.length,right:fm(v.reduce((a,b)=>a+b,0)/v.length),sub:v.length+' pedidos'})).sort((a,b)=>b.v-a.v).slice(0,8);
     const fast=W.filter(x=>x.w<=5).length;
-    kit=`<div class="kpis"><div class="kpi"><small>ESPERA MEDIA</small><b>${fm(avg)}</b><span>${W.length} pedidos servidos</span></div>
+    kit=`<div class="kpis"><div class="kpi"><small>ESPERA MEDIA</small><b>${fm(avg)}</b><span>${W.length} pedidos servidos${nAp?(nAp===W.length?' · aprox.':' · '+nAp+' aprox.'):''}</span></div>
       <div class="kpi"><small>MEDIANA</small><b>${fm(med)}</b><span>la mitad esperó menos</span></div>
       <div class="kpi"><small>EL 90% ESPERÓ MENOS DE</small><b>${fm(p90)}</b></div>
       <div class="kpi"><small>LA MÁS LARGA</small><b>${fm(mx.w)}</b><span>${nm(mx.o)} · ${hm2(mx.o.ts)} · ${esc(mx.o.w||'?')}</span></div>
       ${gav!=null?`<div class="kpi"><small>HASTA “MARCHANDO”</small><b>${fm(gav)}</b><span>media desde que se pide</span></div>`:''}
       <div class="kpi"><small>SERVIDOS EN ≤ 5 MIN</small><b>${Math.round(fast/W.length*100)}%</b>${pend?`<span>${pend} aún sin servir</span>`:''}</div></div>
+      ${nAp?`<p class="hint" style="margin:10px 0 0">${nAp===W.length?'Todos los tiempos son aproximados':'<b>'+nAp+'</b> de '+W.length+' tiempos son aproximados'}: se miden desde que se hace el pedido hasta que el camarero marca que lo ha entregado (incluye lo que tarda en llegar a la mesa). Los exactos son los de cocina.</p>`:`<p class="hint" style="margin:10px 0 0">Tiempos exactos: desde que se hace el pedido hasta que cocina lo termina.</p>`}
       <h3 style="margin:14px 0 4px">Espera media según la hora del pedido (min)</h3>${barChart(hb,'n','var(--c2)','min',b=>b.lab)}
       <div class="grid2"><div><h3 style="margin:14px 0 4px">Camareros con más espera</h3>${hbars(wl,'linear-gradient(90deg,#c9a36a,#e8c88e)')}</div>
       <div><h3 style="margin:14px 0 4px">Productos más lentos</h3>${pl.length?hbars(pl,'linear-gradient(90deg,#c9a36a,#e8c88e)'):'<p class="hint">Hacen falta al menos 2 pedidos por producto.</p>'}</div></div>`;

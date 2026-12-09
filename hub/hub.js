@@ -81,6 +81,7 @@ function track(raw,src){
       if(m.t!=='pong'){if(m.go&&!o.goAt)o.goAt=+m.go||Date.now();if(a.st==='done'&&!o.doneAt)o.doneAt=Date.now();if(a.st==='new'&&o.doneAt)delete o.doneAt}
       ledger[a.id]=o});if(tup.length)saveLedger();
   }else if(src==='caja'&&m.t==='cash'&&m.id){const o=get(m.id);if(o){o.paid=!!m.paid;o.paidAt=m.paid?(m.pt||Date.now()):0;o.by=m.paid?(m.by||''):'';saveLedger()}}
+  else if(m.t==='given'&&m.id){const o=get(m.id);if(o){if(+m.dt>0)o.dlAt=+m.dt;else delete o.dlAt;saveLedger()}}
   else if(m.t==='cvoid'&&m.id){const o=get(m.id);if(o){o.void=true;saveLedger()}}
 }
 const same=(a,b)=>{const x=Buffer.from(String(a)),y=Buffer.from(String(b));return x.length===y.length&&crypto.timingSafeEqual(x,y)};
