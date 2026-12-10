@@ -450,7 +450,7 @@ function notify(title,body,o={}){
   if(!o.noToast){
     const t=document.createElement('div');t.className='toast big '+(o.kind||'');t.style.pointerEvents='auto';
     t.innerHTML=`<div style="flex:1;min-width:0"><b style="display:block;font-size:16px">${esc(title)}</b>${body?`<span style="font-weight:500;opacity:.92">${esc(body)}</span>`:''}</div>`;
-    t.onclick=()=>t.remove();$('#toasts').append(t);
+    t.onclick=()=>{t.remove();o.onTap&&o.onTap()};$('#toasts').append(t);
     setTimeout(()=>{t.classList.add('x');setTimeout(()=>t.remove(),320)},o.ms||7000);
   }
   if(document.hidden||o.sys==='always')sysNotify(title,body,o.tag);
@@ -1167,7 +1167,8 @@ const mixRest=o=>R2(o.total+(o.don||0)-(o.tk||0));
 const bizumOK=()=>false; // Bizum retirado como forma de pago (los pedidos antiguos con Bizum se siguen mostrando)
 const givenOf=(o,i)=>(o.g&&o.g[i])||0;
 const isDrink=it=>(it.k||'c')==='b';
-const itemDone=(o,i)=>givenOf(o,i)>=o.items[i].q||(!isDrink(o.items[i])&&o.st==='done');
+const itemDone=(o,i)=>givenOf(o,i)>=o.items[i].q||(!isDrink(o.items[i])&&o.st==='done'&&!o.cf); // pedidos nuevos (cf): aunque cocina lo dé por listo, el camarero tiene que marcar la entrega
+const readyItem=(o,i)=>{const it=o.items[i];return isDrink(it)||o.st==='done'||!!(o.sd&&o.sd[it.k||'c'])};
 const fullyGiven=o=>o.items.every((_,i)=>itemDone(o,i));
 const R2=n=>Math.round(n*100)/100;
 const isActive=o=>o.st!=='void'&&(!fullyGiven(o)||o.paid===false);
@@ -1235,7 +1236,7 @@ function submitOrder(){
   const snap=items.map(i=>({n:i.n,p:i.p,q:i.q,x:i.x,k:i.k})),tot=cartTotal(),w=waiter;
   askPay(tot,({pay,don,tb,gv,tk,rm})=>{
     const cc=custCart;
-    const o={id:cc?cc.id:DEV+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),w,items:snap,total:tot,ts:Date.now(),st:'queued',num:null,pay,paid:!viaCaja(pay),gv:(pay==='efectivo'||(pay==='mixto'&&rm==='efectivo'))?gv:0,tk:pay==='mixto'?tk:0,rm:pay==='mixto'?rm:'',don,tb:tb||(cc?cc.tb:''),go:null,sd:{},g:snap.map(()=>0)};
+    const o={id:cc?cc.id:DEV+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),w,items:snap,total:tot,ts:Date.now(),st:'queued',cf:1,num:null,pay,paid:!viaCaja(pay),gv:(pay==='efectivo'||(pay==='mixto'&&rm==='efectivo'))?gv:0,tk:pay==='mixto'?tk:0,rm:pay==='mixto'?rm:'',don,tb:tb||(cc?cc.tb:''),go:null,sd:{},g:snap.map(()=>0)};
     cart={};custCart=null;updateCart();                      // carrito limpio al instante
     orders.push(o);byId.set(o.id,o);transmit(o);DB.put(o);
     buzz([30,30,60]);
@@ -1243,7 +1244,7 @@ function submitOrder(){
     updatePill();
   });
 }
-const orderMsg=o=>({id:o.id,w:o.w,items:o.items,total:o.total,ts:o.ts,tb:o.tb||'',d:o.don||0,pay:o.pay||'',gv:o.gv||0,tk:o.tk||0,rm:o.rm||'',p:o.paid?1:0});
+const orderMsg=o=>({cf:o.cf?1:0,id:o.id,w:o.w,items:o.items,total:o.total,ts:o.ts,tb:o.tb||'',d:o.don||0,pay:o.pay||'',gv:o.gv||0,tk:o.tk||0,rm:o.rm||'',p:o.paid?1:0});
 function transmit(o){
   Net.send({t:'order',dev:DEV,w:o.w,o:orderMsg(o)});
   if(o.st==='queued'&&barAlive()){o.st='sent';DB.put(o)}
@@ -1263,7 +1264,7 @@ function applyStatus(id,num,st,go,sd,deny,mk){
     const st0=[...new Set(o.items.map(i=>i.k||'c'))];
     if(nw.length&&ns!=='done'&&st0.length>1)notify(`#${pad(o.num||0)}: ${nw.map(k=>KLAB[k]).join(' y ')} listo`,`Falta ${st0.filter(k=>!sd[k]).map(k=>KLAB[k]).join(' y ')}`,{kind:'ok',ms:7000,tag:'part-'+o.id});
   }
-  if(o.st!==ns){const was=o.st;o.st=ns;ch=true;if(ns==='done'&&was!=='done'&&!o.items.every(i=>i.k==='b')){chimeReady();notify(`Pedido #${pad(o.num||0)} LISTO${o.tb?' · '+o.tb:''}`,o.items.map(i=>i.q+'× '+i.n).join(', '),{kind:'ok',ms:9000,tag:'ready-'+o.id})}}
+  if(o.st!==ns){const was=o.st;o.st=ns;ch=true;if(ns==='done'&&was!=='done'&&!o.items.every(i=>i.k==='b')){chimeReady();notify(`Pedido #${pad(o.num||0)} LISTO${o.tb?' · '+o.tb:''}`,o.items.map(i=>i.q+'× '+i.n).join(', ')+(o.cf?' · toca para entregar':''),{kind:'ok',ms:9000,tag:'ready-'+o.id,onTap:o.cf?()=>barDrinks('pen'):null})}}
   if(ch){DB.put(o);updatePill()}
 }
 let kTot=null;
@@ -1319,7 +1320,7 @@ function barMenu(){
   const m=modal(`<h2>Menú</h2>${whoLine()}
     <button class="mrow" data-a="caja"><i>${ICON.cash}</i>Resumen de ventas de este móvil</button>
     <button class="mrow" data-nt><i>${ICON.bell}</i>Avisos</button>
-    <button class="mrow" data-a="drk"><i>${ICON.glass}</i>Bebidas por servir</button>
+    <button class="mrow" data-a="drk"><i>${ICON.glass}</i>Por servir (bebidas y comida lista)</button>
     <button class="mrow" data-a="hist"><i>${ICON.receipt}</i>Pedidos (anular / editar)</button>
     <button class="mrow" data-a="cus"><i>${ICON.qr}</i>Escanear pedido de cliente</button>
     <button class="mrow" data-a="sgv"><i>${ICON.wifi}</i>Enviar entregas al servidor (tiempos de espera)</button>
@@ -1347,7 +1348,7 @@ function cancelOrder(o,reload){
 }
 
 /* ---------- bebidas por servir (solo barra): pendientes / hechas ---------- */
-const pendDrinks=()=>{const r=[];orders.filter(o=>o.st!=='void').sort((a,b)=>a.ts-b.ts).forEach(o=>{const rows=[];o.items.forEach((it,i)=>{if(isDrink(it)){const rem=it.q-givenOf(o,i);if(rem>0)rows.push({i,it,rem})}});if(rows.length)r.push({o,rows})});return r};
+const pendDrinks=()=>{const r=[];orders.filter(o=>o.st!=='void').sort((a,b)=>a.ts-b.ts).forEach(o=>{const rows=[];o.items.forEach((it,i)=>{if(isDrink(it)||(o.cf&&readyItem(o,i))){const rem=it.q-givenOf(o,i);if(rem>0)rows.push({i,it,rem})}});if(rows.length)r.push({o,rows})});return r};
 const pendCount=()=>pendDrinks().reduce((s,x)=>s+x.rows.reduce((a,r)=>a+r.rem,0),0);
 function dlTime(o){ // hora en la que el camarero terminó de entregar todo el pedido (o la mejor aproximación)
   if(o.dt)return o.dt;if(!o.g||o.st==='void')return 0;
@@ -1364,21 +1365,21 @@ function giveDrink(o,i,d){if(!o.g)o.g=o.items.map(()=>0);if(!o.gt)o.gt=o.items.m
 function barDrinks(tab='pen'){
   $$('.ovl[data-drk]').forEach(x=>x.remove());
   const P=pendDrinks(),done=[];
-  orders.forEach(o=>{if(o.st==='void')return;o.items.forEach((it,i)=>{if(isDrink(it)&&givenOf(o,i)>0)done.push({o,i,it,g:givenOf(o,i),t:(o.gt&&o.gt[i])||o.ts})})});
+  orders.forEach(o=>{if(o.st==='void')return;o.items.forEach((it,i)=>{if((isDrink(it)||o.cf)&&givenOf(o,i)>0)done.push({o,i,it,g:givenOf(o,i),t:(o.gt&&o.gt[i])||o.ts})})});
   done.sort((a,b)=>b.t-a.t);
   const nP=P.reduce((s,x)=>s+x.rows.reduce((a,r)=>a+r.rem,0),0),nD=done.reduce((s,d)=>s+d.g,0);
   const tag=o=>`<b>${o.num!=null?'#'+pad(o.num):'···'}</b>${o.tb?`<span class="tbtag">${esc(o.tb)}</span>`:''}`;
   const vuelta=o=>(o.pay==='efectivo'||o.pay==='mixto')&&o.gv?`<span>💶 vuelta ${eur(Math.max(0,R2(o.gv-cashOf(o))))}</span>`:(o.pay&&o.pay!=='efectivo'&&PAYN(o.pay)?`<span>${PAYN(o.pay)[1]}</span>`:'');
-  const pen=P.map(({o,rows})=>`<div class="dr-card" data-o="${o.id}"><div class="dr-h">${tag(o)}${vuelta(o)}<span style="flex:1"></span><button class="btn" data-all style="min-height:38px;padding:0 14px;font-size:13px">Todo ✔</button></div>${rows.map(r=>`<button class="dr-row" data-i="${r.i}"><span class="q">${r.rem}</span><span>${esc(r.it.n)}${r.it.x?`<small>✎ ${esc(r.it.x)}</small>`:''}</span></button>`).join('')}</div>`).join('');
+  const pen=P.map(({o,rows})=>`<div class="dr-card" data-o="${o.id}"><div class="dr-h">${tag(o)}${vuelta(o)}<span style="flex:1"></span><button class="btn" data-all style="min-height:38px;padding:0 14px;font-size:13px">Todo ✔</button></div>${rows.map(r=>`<button class="dr-row" data-i="${r.i}"><span class="q">${r.rem}</span><span>${isDrink(r.it)?'':'🍽 '}${esc(r.it.n)}${r.it.x?`<small>✎ ${esc(r.it.x)}</small>`:''}</span></button>`).join('')}</div>`).join('');
   const dn=done.map(d=>`<button class="dr-row done" data-o="${d.o.id}" data-i="${d.i}"><span class="q">${d.g}</span><span>${esc(d.it.n)}<small style="color:var(--mut)">${d.o.num!=null?'#'+pad(d.o.num):'···'}${d.o.tb?' · '+esc(d.o.tb):''}</small></span><span style="margin-left:auto;color:var(--mut);font-size:13px;font-weight:500">↩ deshacer</span></button>`).join('');
-  const m=modal(`<h2>Bebidas</h2><div class="seg" style="margin-bottom:10px"><button class="${tab==='pen'?'sel':''}" data-tab="pen">Pendientes (${nP})</button><button class="${tab==='don'?'sel':''}" data-tab="don">Hechas (${nD})</button></div>
-    ${tab==='pen'?(pen||'<p class="hint">No hay bebidas pendientes.</p>'):(dn?`<div class="dr-card">${dn}</div>`:'<p class="hint">Todavía no has marcado ninguna.</p>')}
+  const m=modal(`<h2>Por servir</h2><div class="seg" style="margin-bottom:10px"><button class="${tab==='pen'?'sel':''}" data-tab="pen">Pendientes (${nP})</button><button class="${tab==='don'?'sel':''}" data-tab="don">Hechas (${nD})</button></div>
+    ${tab==='pen'?(pen||'<p class="hint">No tienes nada pendiente de entregar.</p>'):(dn?`<div class="dr-card">${dn}</div>`:'<p class="hint">Todavía no has marcado ninguna.</p>')}
     <button class="btn full" data-ped style="margin-top:6px">Pedidos completos (anular / editar)</button>`,'wide');
   m.dataset.drk='1';
   const redo=()=>{const y=$('.sheet',m)?$('.sheet',m).scrollTop:0;const n=barDrinks(tab);const sh=$('.sheet',n);if(sh)sh.scrollTop=y;updHist()};
   $$('[data-tab]',m).forEach(b=>b.onclick=()=>barDrinks(b.dataset.tab));
   $$('.dr-row:not(.done)',m).forEach(b=>b.onclick=()=>{const o=byId.get(b.closest('.dr-card').dataset.o);giveDrink(o,+b.dataset.i,1);buzz(14);redo()});
-  $$('[data-all]',m).forEach(b=>b.onclick=()=>{const o=byId.get(b.closest('.dr-card').dataset.o);o.items.forEach((it,i)=>{if(isDrink(it)&&givenOf(o,i)<it.q)giveDrink(o,i,it.q-givenOf(o,i))});buzz(25);redo()});
+  $$('[data-all]',m).forEach(b=>b.onclick=()=>{const o=byId.get(b.closest('.dr-card').dataset.o);o.items.forEach((it,i)=>{if((isDrink(it)||(o.cf&&readyItem(o,i)))&&givenOf(o,i)<it.q)giveDrink(o,i,it.q-givenOf(o,i))});buzz(25);redo()});
   $$('.dr-row.done',m).forEach(b=>b.onclick=()=>{const o=byId.get(b.dataset.o);giveDrink(o,+b.dataset.i,-1);buzz(14);redo()});
   $('[data-ped]',m).onclick=()=>{m.close();barHistory()};
   return m;
@@ -1412,7 +1413,7 @@ function ticketView(id,filter='act',q=''){
   const vd=o.st==='void',f=missing(o),again=()=>ticketView(id,filter,q);
   const lack=o.items.map((it,i)=>itemDone(o,i)?'':`${Math.max(0,it.q-givenOf(o,i))} ${esc(it.n)}`).filter(Boolean).join(', ');
   const d=new Date(o.ts),T=R2(o.total+(o.don||0));
-  const lines=o.items.map((it,i)=>{const g=itemDone(o,i)?it.q:givenOf(o,i),kit=!isDrink(it)&&o.st!=='done'&&o.mk&&o.go?`<small>🔥 cocina ${o.mk[i]||0}/${it.q}</small>`:'';
+  const lines=o.items.map((it,i)=>{const g=itemDone(o,i)?it.q:givenOf(o,i),kit=!isDrink(it)&&o.st!=='done'&&o.mk&&o.go?`<small>🔥 cocina ${o.mk[i]||0}/${it.q}</small>`:(!isDrink(it)&&o.cf&&g<it.q&&readyItem(o,i)?`<small style="color:var(--ok)">✔ listo en cocina · toca el número cuando lo entregues</small>`:'');
     return `<div class="tv-l"><button class="mn" data-m="${i}" ${vd||g<=0?'disabled':''}>−</button><button class="c ${g>=it.q?'on':''}" data-p="${i}" ${vd?'disabled':''}>${g}/${it.q}</button><span class="nm">${esc(it.n)}${it.x?`<small>✎ ${esc(it.x)}</small>`:''}${kit}</span><span>${eur(it.p*it.q)}</span></div>`}).join('');
   const pay=o.pay==='mixto'?`<div class="tv-kv"><span>Pago</span><span>Tickets + ${esc((PAYS[o.rm||'efectivo']||PAYS.efectivo)[0])}</span></div><div class="tv-kv"><span>🎟️ Tickets</span><span>${eur(o.tk||0)}</span></div><div class="tv-kv"><span>${(PAYS[o.rm||'efectivo']||PAYS.efectivo)[1]} Resto</span><span>${eur(mixRest(o))}</span></div>`:`<div class="tv-kv"><span>Pago</span><span>${esc(payLabel(o))}</span></div>`;
   const cash=(o.pay==='efectivo'||(o.pay==='mixto'&&(o.rm||'efectivo')==='efectivo'))&&o.gv?`<div class="tv-kv"><span>Entregado</span><span>${eur(o.gv)}</span></div><div class="tv-kv"><span>Cambio</span><span>${eur(Math.max(0,R2(o.gv-cashOf(o))))}</span></div>`:'';

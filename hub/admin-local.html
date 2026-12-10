@@ -300,11 +300,19 @@ function ops(S,ed){
   }
   /* CARGA DE COCINA (dato real, sirve de indicador cuando no hay tiempos) */
   const K={};S.L.forEach(o=>{const u=(o.items||[]).filter(i=>i.k!=='b').reduce((a,i)=>a+i.q,0);if(!u)return;const b=Math.floor(o.ts/9e5)*9e5;const x=K[b]=K[b]||{t:b,n:0,o:0};x.n+=u;x.o++});
+  /* ENTREGA AL CLIENTE: el camarero confirma que lo ha entregado (pedidos nuevos) */
+  let dlv='';{
+    const C=S.L.filter(o=>o.cf),conf=C.filter(o=>o.dlAt),wait=C.filter(o=>o.doneAt&&!o.dlAt).sort((a,b)=>a.doneAt-b.doneAt);
+    const gaps=C.filter(o=>o.doneAt&&o.dlAt&&o.dlAt>=o.doneAt).map(o=>(o.dlAt-o.doneAt)/60000).sort((a,b)=>a-b),med=gaps.length?gaps[Math.floor(gaps.length/2)]:null,now=Date.now();
+    if(C.length)dlv=`<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line2)"><div style="font-weight:600;margin-bottom:6px">Entrega al cliente</div>
+      <div class="kpis"><div class="kpi"><small>ENTREGAS CONFIRMADAS</small><b>${conf.length}</b><span>de ${C.length} pedidos</span></div><div class="kpi"><small>LISTOS SIN ENTREGAR</small><b style="${wait.length?'color:var(--amb)':''}">${wait.length}</b><span>cocina los dio por listos</span></div><div class="kpi"><small>DE LISTO A ENTREGADO</small><b>${med==null?'—':f1(med)+' min'}</b><span>mediana</span></div></div>
+      ${wait.length?`<table style="margin-top:8px"><tbody>${wait.slice(0,8).map(o=>`<tr><td><b>#${String(o.num??'').padStart(3,'0')}</b> ${esc(o.tb||'')}</td><td>${esc(o.w||'—')}</td><td class="r" style="color:${now-o.doneAt>5*60000?'#ff9b9b':'var(--amb)'}">listo hace ${Math.max(0,Math.round((now-o.doneAt)/60000))} min</td></tr>`).join('')}</tbody></table>`:'<p class="hint" style="margin:8px 0 0">No hay pedidos listos esperando entrega.</p>'}</div>`;
+  }
   let load='';const KB=Object.values(K).sort((a,b)=>a.t-b.t);
   if(KB.length){const pk=KB.reduce((a,b)=>b.n>a.n?b:a),top=[...KB].sort((a,b)=>b.n-a.n).slice(0,3).sort((a,b)=>a.t-b.t);
     load=`<h3 style="margin:16px 0 4px">Carga de cocina: platos pedidos cada 15 min</h3>${barChart(KB,'n','var(--c3)','platos',b=>hm2(b.t))}
     <p class="hint" style="margin:8px 0 0">Es lo que se acumulaba en cocina. Los momentos de más espera suelen coincidir con los picos: <b>${top.map(b=>hm2(b.t)+' ('+b.n+' platos)').join(', ')}</b>. El pico más fuerte fue a las <b>${hm2(pk.t)}</b>.</p>`}
-  return `<h2>AGOTADOS Y RETIRADOS DE LA CARTA</h2><div class="card pad">${sold}${form}${estH}</div><h2>TIEMPO DE ESPERA EN COCINA</h2><div class="card pad">${kit}${load}</div>`;
+  return `<h2>AGOTADOS Y RETIRADOS DE LA CARTA</h2><div class="card pad">${sold}${form}${estH}</div><h2>TIEMPO DE ESPERA EN COCINA</h2><div class="card pad">${kit}${dlv}${load}</div>`;
 }
 function repBody(S,ed){
   const n=S.L.length,Dp=deep(S),hm=t=>t?hm2(t):'—';
