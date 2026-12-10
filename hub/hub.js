@@ -156,7 +156,7 @@ const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://x'),p=u.pathname;
   if(p==='/api/join'){return same(u.searchParams.get('code')||'',CODE())?send(res,200,JSON.stringify({ok:true,event:cfg().event||'',bizum:bizumOn(u.searchParams.get('name'))})):send(res,401,'{"error":"código incorrecto"}')}
   if(p==='/api/config'){const c=cfg();return send(res,200,JSON.stringify({menu:c.menu||null,goal:c.goal||0,event:c.event||'',ccode:CCODE(),theme:THEME()}))}
-  if(p==='/api/info')return send(res,200,JSON.stringify({ips:ips(),port:PORT,clients:[...clients].filter(c=>c.role!=='hub').map(c=>({role:c.role,dev:c.dev})),peers:PEERS(),self:ips().map(i=>i+':'+PORT)}));
+  if(p==='/api/info')return send(res,200,JSON.stringify({ips:ips(),port:PORT,tls:!!tlsServer,clients:[...clients].filter(c=>c.role!=='hub').map(c=>({role:c.role,dev:c.dev})),peers:PEERS(),self:ips().map(i=>i+':'+PORT)}));
   if(p==='/api/sold')return send(res,200,JSON.stringify({list:ev.now||[]}));
   if(p==='/api/used'){const id=String(u.searchParams.get('id')||'');return send(res,200,JSON.stringify({used:!!(id&&ledger[id]&&!ledger[id].void)}))}
   if(p==='/api/ping')return send(res,200,'{"ok":true}');
@@ -168,7 +168,7 @@ const server=http.createServer((req,res)=>{
       const cl={barra:0,cocina:0,caja:0};clients.forEach(c=>{if(cl[c.role]!=null)cl[c.role]++});
       const names=new Map();const add=n=>{if(n&&!names.has(norm(n)))names.set(norm(n),n)};
       Object.values(ledger).forEach(o=>add(o.w));(cfg().bizum||[]).forEach(add);Object.keys(local.bizum).forEach(add);
-      return send(res,200,JSON.stringify({ccode:CCODE(),theme:THEME(),cloudOn:!!cloud,child:IS_CHILD,port:PORT,zambombas:zs.map(z=>Object.assign({},z,{running:!!procs[z.slug]})),event:cfg().event||'',code:CODE(),goal:cfg().goal||0,clients:cl,peers:PEERS(),self:ips().map(i=>i+':'+PORT),
+      return send(res,200,JSON.stringify({ccode:CCODE(),tls:!!tlsServer,theme:THEME(),cloudOn:!!cloud,child:IS_CHILD,port:PORT,zambombas:zs.map(z=>Object.assign({},z,{running:!!procs[z.slug]})),event:cfg().event||'',code:CODE(),goal:cfg().goal||0,clients:cl,peers:PEERS(),self:ips().map(i=>i+':'+PORT),
         menu:cfg().menu||[],menuLocal:Array.isArray(local.menu)&&local.menu.length>0,orders:Object.values(ledger),events:ev,kdiag:{sync:Object.values(sync.log||{}).filter(l=>l.status).length,ver:3},bizum:[...names.values()].sort((a,b)=>a.localeCompare(b)).map(n=>({name:n,on:bizumOn(n)}))}));
     }
     if(req.method==='POST'){
@@ -218,6 +218,8 @@ const server=http.createServer((req,res)=>{
     }
     return send(res,404,'no');
   }
+  /* los móviles que entren por http a la app se pasan solos a https (así tienen cámara y avisos); localhost y la página de clientes siguen en http */
+  if(tlsServer&&!req.socket.encrypted&&(p==='/'||p==='/index.html')){const h=String(req.headers.host||'').split(':')[0];if(h&&!['localhost','127.0.0.1','[::1]'].includes(h)){res.writeHead(302,{Location:'https://'+req.headers.host+req.url,'Cache-Control':'no-store'});return res.end()}}
   const m=p.match(/^\/(index\.html|pedir(?:\.html)?|manifest\.json|sw\.js|[\w-]+\.png)?$/);
   if(!m)return send(res,404,'no');
   const f=/^pedir/.test(m[1]||'')?'pedir.html':(m[1]||'index.html'),file=path.join(ROOT,f);
@@ -318,8 +320,8 @@ front.listen(PORT,'0.0.0.0',()=>{
   console.log('\n  SOLERA TPV · servidor local\n');
   console.log('  Evento:',cfg().event||'(sin nombre)','· datos en hub/'+path.basename(DATA));
   console.log('  Código del evento:',CODE());
-  console.log('  Móviles (camareros) →',ips().map(i=>`http://${i}:${PORT}`).join('   ')||'(sin red Wi-Fi todavía)');
-  if(TLS)console.log('  Móviles CON CÁMARA  →',ips().map(i=>`https://${i}:${PORT}`).join('   '),'  (la primera vez el móvil avisa de que no es seguro: acepta)');else console.log('  (Sin https: no se encontró openssl, la cámara en directo no funcionará en los móviles)');
+  if(TLS)console.log('  Móviles (camareros) →',ips().map(i=>`https://${i}:${PORT}`).join('   ')||'(sin red Wi-Fi todavía)','\n    (la primera vez el móvil avisa de que no es una conexión privada: es normal, acepta. Si entran por http se pasan solos a https)');
+  else console.log('  Móviles (camareros) →',ips().map(i=>`http://${i}:${PORT}`).join('   ')||'(sin red Wi-Fi todavía)','\n    (no se encontró openssl: sin https la cámara en directo y los avisos del sistema no funcionarán en los móviles)');
   console.log('  Esta tablet (cocina) → http://localhost:'+PORT);
   console.log('  Panel de administrador → http://localhost:'+PORT+'/admin   (PIN: '+PIN()+')\n');
   PEERS().forEach(a=>{console.log('  Enlazando con el servidor',a);link(a)});

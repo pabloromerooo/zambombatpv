@@ -388,7 +388,7 @@ function qrPoster(){
 }
 function zamb(){
   if(D.child)return `<div class="card pad" style="margin:12px 0"><span class="hint" style="margin:0">Estás en una zambomba secundaria. Para crear o gestionar zambombas entra en el panel principal (el de siempre).</span></div>`;
-  const host=(D.self[0]||location.host).split(':')[0],link=(port,code)=>`http://${host}:${port}/?c=${encodeURIComponent(code)}`;
+  const host=(D.self[0]||location.host).split(':')[0],link=(port,code)=>`${D.tls?'https':'http'}://${host}:${port}/?c=${encodeURIComponent(code)}`;
   const rows=[{name:D.event||'Esta zambomba',code:D.code,port:D.port,running:true,main:1},...(D.zambombas||[])];
   return `<div class="card pad" style="margin:12px 0"><div style="font-weight:600;margin-bottom:6px">Zambombas en este servidor</div>
   <p class="hint" style="margin:0 0 8px">Cada zambomba tiene sus pedidos, su caja y sus estadísticas separados. No hace falta borrar nada entre una y otra.</p>

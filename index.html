@@ -1745,7 +1745,7 @@ function openMsg(toDev,tag){
 /* ---------- enlace del servidor local para los móviles ---------- */
 async function openLink(){
   let i={ips:[],port:8787};try{i=await (await fetch('/api/info',{cache:'no-store'})).json()}catch{}
-  const urls=i.ips.map(ip=>`http://${ip}:${i.port}`);
+  const urls=i.ips.map(ip=>`${i.tls?'https':'http'}://${ip}:${i.port}`);
   const hc=store.get('zmb.hubcode','');const qrUrl=u=>u+(hc?'/?c='+encodeURIComponent(hc):'');
   const m=modal(`<h2>Enlace para los móviles</h2><p class="hint" style="margin-top:0">Con el Wi-Fi del evento activado, los camareros escanean este QR con la cámara del móvil, escriben solo su nombre y se quedan conectados aunque cierren la app.</p>
     ${urls.map((u,k)=>`<div class="qrbox" style="max-width:240px"><canvas data-q="${k}"></canvas></div><p style="text-align:center;font-size:20px;font-weight:700;margin:6px 0 16px;word-break:break-all">${esc(u)}</p>`).join('')||'<p class="hint">No hay red Wi-Fi activa en esta tablet.</p>'}
