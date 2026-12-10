@@ -145,3 +145,6 @@ Los navegadores solo dejan usar la cámara en directo en páginas **https** (o l
 
 ## Editar el pedido de un cliente
 Al escanear su QR se abre «Pedido del cliente» con − y + para cambiar cantidades (o «Cerrar» para añadir más productos desde la carta) y «Cobrar». El pedido conserva el identificador del QR aunque lo edites, así que ese QR no se puede cobrar dos veces.
+
+## Avisos
+Los avisos (pedido listo, parte del pedido listo, anulado por cocina, mensaje de cocina y, en cocina, pedido nuevo) salen como un cuadro grande que se cierra tocándolo, quedan guardados en **Menú → Avisos** y, si el móvil los tiene activados, también como **notificación del sistema** cuando la app está en segundo plano. Se activan una vez desde el aviso que sale al entrar (o en Menú → Avisos). Necesitan abrir la app por https (ver «Cámara en directo»); en iPhone, además, añadir la app a la pantalla de inicio. Sin internet no hay notificaciones «push» reales: llegan mientras el móvil tenga la app abierta o recién minimizada, no con el móvil bloqueado mucho rato.

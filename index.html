@@ -156,6 +156,8 @@ label{display:block;font-size:10.5px;font-weight:600;letter-spacing:.14em;color:
 .toast.ok{border-color:rgba(63,191,139,.5);color:#9be8c6}.toast.warn{border-color:rgba(242,163,58,.5);color:var(--amb)}.toast.bad{border-color:rgba(255,92,92,.5);color:#ff9b9b}
 .toast button{pointer-events:auto;background:var(--s3);border:1px solid var(--line2);border-radius:9px;padding:8px 12px;font-weight:700;font-size:12px;letter-spacing:.1em;color:var(--tx)}
 .toast.x{opacity:0;transform:translateY(-10px);transition:.3s}
+.toast.big{width:min(94%,520px);padding:14px 18px;border-left:6px solid currentColor;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.8)}
+.nrow{padding:10px 0;border-top:1px solid var(--line)}.nrow small{color:var(--mut)}.nrow.ok b{color:#9be8c6}.nrow.warn b{color:var(--amb)}.nrow.bad b{color:#ff9b9b}
 
 [hidden]{display:none!important}
 .scan{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:1;max-width:340px;margin:8px auto;border:1px solid var(--line2)}
@@ -429,6 +431,47 @@ function toast(html,o={}){
   $('#toasts').append(t);
   setTimeout(()=>{t.classList.add('x');setTimeout(()=>t.remove(),320)},o.ms||2200);
 }
+
+
+/* ---------- avisos: aviso grande en pantalla + notificación del sistema + historial ---------- */
+const AVISOS=store.get('zmb.notes',[])||[];
+const nSupported=()=>'Notification' in window&&window.isSecureContext;
+const nPerm=()=>nSupported()?Notification.permission:'unsupported';
+async function sysNotify(title,body,tag){
+  if(nPerm()!=='granted')return false;
+  const opt={body:body||'',tag:tag||'zmb',renotify:true,icon:'icon-192.png',badge:'icon-192.png',vibrate:[200,80,200]};
+  try{const reg=navigator.serviceWorker&&await Promise.race([navigator.serviceWorker.getRegistration(),new Promise(r=>setTimeout(()=>r(null),800))]);
+    if(reg&&reg.showNotification){await reg.showNotification(title,opt);return true}}catch{}
+  try{const n=new Notification(title,opt);n.onclick=()=>{try{window.focus()}catch{}n.close()};return true}catch{}
+  return false;
+}
+function notify(title,body,o={}){
+  AVISOS.unshift({t:Date.now(),title,body:body||'',kind:o.kind||''});AVISOS.length=Math.min(AVISOS.length,40);store.set('zmb.notes',AVISOS);
+  if(!o.noToast){
+    const t=document.createElement('div');t.className='toast big '+(o.kind||'');t.style.pointerEvents='auto';
+    t.innerHTML=`<div style="flex:1;min-width:0"><b style="display:block;font-size:16px">${esc(title)}</b>${body?`<span style="font-weight:500;opacity:.92">${esc(body)}</span>`:''}</div>`;
+    t.onclick=()=>t.remove();$('#toasts').append(t);
+    setTimeout(()=>{t.classList.add('x');setTimeout(()=>t.remove(),320)},o.ms||7000);
+  }
+  if(document.hidden||o.sys==='always')sysNotify(title,body,o.tag);
+}
+async function askNotif(){
+  if(!nSupported()){toast('Este navegador no permite avisos del sistema con esta conexión',{kind:'warn',ms:4500});return}
+  let r='denied';try{r=await Notification.requestPermission()}catch{}
+  toast(r==='granted'?'Avisos del sistema activados':'Avisos bloqueados: cámbialo en los ajustes del navegador',{kind:r==='granted'?'ok':'warn',ms:3500});
+  if(r==='granted')sysNotify('Avisos activados','Te avisaré aunque tengas la app en segundo plano','test');
+}
+function nudgeNotif(){setTimeout(()=>{if(nSupported()&&Notification.permission==='default'&&!store.get('zmb.nasked',false)){store.set('zmb.nasked',true);toast('¿Activar los avisos del sistema?',{kind:'warn',ms:10000,action:['ACTIVAR',askNotif]})}},4000)}
+function openNotes(){
+  const st=nPerm(),lab={granted:'Activados ✔',default:'Sin activar',denied:'Bloqueados en el navegador',unsupported:'No disponibles con esta conexión (hace falta https)'}[st];
+  const hm=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+  const m=modal(`<h2>Avisos</h2><p class="hint" style="margin:0 0 8px">Avisos del sistema: <b>${lab}</b>. Llegan aunque tengas la app en segundo plano, pero no con el móvil bloqueado mucho rato.</p>
+    <div class="r" style="margin-bottom:10px">${st==='default'?'<button class="btn pri" data-en>Activar avisos</button>':''}${st==='granted'?'<button class="btn" data-ts>Probar aviso</button>':''}</div>
+    <div>${AVISOS.length?AVISOS.map(n=>`<div class="nrow ${n.kind}"><small>${hm(n.t)}</small> <b>${esc(n.title)}</b>${n.body?`<br><span>${esc(n.body)}</span>`:''}</div>`).join(''):'<p class="hint">Todavía no ha llegado ningún aviso.</p>'}</div>`);
+  const en=$('[data-en]',m);if(en)en.onclick=async()=>{m.close();await askNotif()};
+  const ts=$('[data-ts]',m);if(ts)ts.onclick=()=>{m.close();notify('Aviso de prueba','Así te llegará un aviso',{kind:'ok',sys:'always',tag:'test'})};
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-nt]');if(b){const o=b.closest('.ovl');o&&o.close();openNotes()}});
 
 /* ---------- modal ---------- */
 function modal(html,cls=''){
@@ -974,7 +1017,7 @@ async function startBar(){
   Net.init(bHandle);
   const ping=()=>{Net.send({t:'ping',dev:DEV,w:waiter,open:outstanding().slice(-300).map(o=>o.id)});checkAlive()};
   setInterval(ping,3000);setInterval(()=>{checkAlive();updatePill();updHist()},1000);ping();Net.onWsOpen=ping;
-  keepAwake();
+  keepAwake();nudgeNotif();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(()=>{if(!barAlive())toast('Sin conexión con cocina',{kind:'warn',ms:7000,action:['RECONECTAR',barPairing]})},3500)});
   syncMenu();setInterval(syncMenu,window.HUB?30000:120000);addEventListener('online',syncMenu);
   syncCloud();setInterval(syncCloud,30000);addEventListener('online',syncCloud);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncCloud()});
@@ -1212,20 +1255,20 @@ function applyStatus(id,num,st,go,sd,deny,mk){
   if(o.st==='void'){if(st==='void'&&o.vp){o.vp=false;ch=true;if(viaCaja(o.pay))Net.send({t:'cvoid',id:o.id})}
     else if(deny&&o.vp){o.st='acked';o.vp=false;ch=true;toast(`No se puede anular #${pad(o.num||0)}: cocina ya lo prepara`,{kind:'bad',ms:5000});buzz([80,40,80])}
     if(ch){DB.put(o);updatePill()}return}
-  if(st==='void'){o.st='void';o.vp=false;DB.put(o);if(viaCaja(o.pay))Net.send({t:'cvoid',id:o.id});updatePill();toast(`Cocina ha anulado el pedido #${pad(o.num||0)}`,{kind:'bad',ms:6000});buzz([100,60,100]);return}
+  if(st==='void'){o.st='void';o.vp=false;DB.put(o);if(viaCaja(o.pay))Net.send({t:'cvoid',id:o.id});updatePill();notify(`Cocina ha anulado el pedido #${pad(o.num||0)}`,'',{kind:'bad',ms:9000,tag:'void-'+o.id});buzz([100,60,100]);return}
   const ns=st==='done'?'done':'acked';
   const g2=go||null;if((o.go||null)!==g2){if(g2&&!o.go&&!o.items.every(i=>i.k==='b')){toast(`🔥 #${pad(o.num||0)} marchando`,{kind:'ok',ms:2200});buzz(40)}o.go=g2;ch=true}
   if(sd&&JSON.stringify(sd)!==JSON.stringify(o.sd||{})){
     const nw=Object.keys(sd).filter(k=>!(o.sd&&o.sd[k]));o.sd=sd;ch=true;
     const st0=[...new Set(o.items.map(i=>i.k||'c'))];
-    if(nw.length&&ns!=='done'&&st0.length>1)toast(`✔ #${pad(o.num||0)}: ${nw.map(k=>KLAB[k]).join(' y ')} listo · falta ${st0.filter(k=>!sd[k]).map(k=>KLAB[k]).join(' y ')}`,{kind:'ok',ms:5000});
+    if(nw.length&&ns!=='done'&&st0.length>1)notify(`#${pad(o.num||0)}: ${nw.map(k=>KLAB[k]).join(' y ')} listo`,`Falta ${st0.filter(k=>!sd[k]).map(k=>KLAB[k]).join(' y ')}`,{kind:'ok',ms:7000,tag:'part-'+o.id});
   }
-  if(o.st!==ns){const was=o.st;o.st=ns;ch=true;if(ns==='done'&&was!=='done'&&!o.items.every(i=>i.k==='b')){chimeReady();toast(`✔ Pedido #${pad(o.num||0)} LISTO${o.tb?' · '+esc(o.tb):''} · ${o.items.map(i=>i.q+'× '+esc(i.n)).join(', ')}`,{kind:'ok',ms:5000})}}
+  if(o.st!==ns){const was=o.st;o.st=ns;ch=true;if(ns==='done'&&was!=='done'&&!o.items.every(i=>i.k==='b')){chimeReady();notify(`Pedido #${pad(o.num||0)} LISTO${o.tb?' · '+o.tb:''}`,o.items.map(i=>i.q+'× '+i.n).join(', '),{kind:'ok',ms:9000,tag:'ready-'+o.id})}}
   if(ch){DB.put(o);updatePill()}
 }
 let kTot=null;
 function showAlert(txt){
-  chimeReady();buzz([200,80,200,80,200]);
+  notify('Aviso de cocina',txt,{kind:'warn',noToast:true,sys:'always',tag:'kmsg'});chimeReady();buzz([200,80,200,80,200]);
   const m=modal(`<h2>📢 Cocina</h2><p style="font-size:24px;font-weight:650;line-height:1.3;margin:8px 0 18px">${esc(txt)}</p><button class="btn pri full" data-ok style="height:56px">Entendido</button>`);
   $('[data-ok]',m).onclick=m.close;
 }
@@ -1275,6 +1318,7 @@ function updatePill(){
 function barMenu(){
   const m=modal(`<h2>Menú</h2>${whoLine()}
     <button class="mrow" data-a="caja"><i>${ICON.cash}</i>Resumen de ventas de este móvil</button>
+    <button class="mrow" data-nt><i>${ICON.bell}</i>Avisos</button>
     <button class="mrow" data-a="drk"><i>${ICON.glass}</i>Bebidas por servir</button>
     <button class="mrow" data-a="hist"><i>${ICON.receipt}</i>Pedidos (anular / editar)</button>
     <button class="mrow" data-a="cus"><i>${ICON.qr}</i>Escanear pedido de cliente</button>
@@ -1545,7 +1589,7 @@ async function startKitchen(){
   $$('#kv [data-v]').forEach(x=>x.classList.toggle('sel',x.dataset.v===kview));
   const snd=()=>{$('#bSnd').innerHTML=soundOn?ICON.bell:ICON.bellOff};snd();
   $('#bSnd').onclick=()=>{soundOn=!soundOn;store.set('zmb.sound',soundOn);snd();if(soundOn)ringNew()};
-  document.body.classList.add('kitchen');ensureDock();setTimeout(()=>{if(!kAlive().length&&!window.HUB)dockSet(true)},1500);
+  document.body.classList.add('kitchen');nudgeNotif();ensureDock();setTimeout(()=>{if(!kAlive().length&&!window.HUB)dockSet(true)},1500);
   Net.init(kHandle);
   renderKitchen();
   let lastN=0;setInterval(()=>{tick();kPill();kChip();Net.sweep(60000);const n=kAlive().length;if(n===0&&lastN>0&&dock&&!dock.open&&!window.HUB){dock.pinned=false;dockSet(true)}lastN=n},1000);kPill();kChip();
@@ -1602,7 +1646,7 @@ function ingest(o,dev,quiet){
   const num=o.num!=null?o.num:nextNum;nextNum=Math.max(nextNum,num+1);
   r={id:o.id,num,w:o.w,items:o.items,total:o.total,d:o.d||0,tb:o.tb||'',dev:dev||'',ts:o.ts,rcv:Date.now(),st:'new',go:null,sd:{},mk:o.items.map(()=>0)};
   if(!hasKit(r)){r.st='done';r.doneAt=Date.now();r.go=r.doneAt;r.sd={c:r.doneAt};orders.push(r);byId.set(r.id,r);DB.put(r);kChip();return r} // solo bebidas: las sirve el camarero
-  orders.push(r);byId.set(r.id,r);DB.put(r);renderKitchen(r.id);if(!quiet)ringNew();return r;
+  orders.push(r);byId.set(r.id,r);DB.put(r);renderKitchen(r.id);if(!quiet){ringNew();notify('Nuevo pedido #'+pad(num),(o.w||'')+' · '+o.items.map(i=>i.q+'× '+i.n).join(', '),{kind:'warn',noToast:true,tag:'new-'+r.id})}return r;
 }
 function cardEl(o,fresh){
   const kit=o.items.filter(i=>(i.k||'c')!=='b'),bev=o.items.filter(i=>(i.k||'c')==='b');
@@ -1730,6 +1774,7 @@ function kMenu(){
     <button class="mrow" data-a="diag"><i>${ICON.wifi}</i>Diagnóstico de conexión</button>
     <button class="mrow" data-a="sold"><i>${ICON.x}</i>Agotados</button>
     <button class="mrow" data-a="msg"><i>${ICON.bell}</i>Avisar a camareros</button>
+    <button class="mrow" data-nt><i>${ICON.bell}</i>Avisos (activar notificaciones)</button>
     <button class="mrow" data-a="score"><i>${ICON.receipt}</i>Marcador de recaudación</button>
     <button class="mrow" data-a="caja"><i>${ICON.cash}</i>Cierre de caja (todas las barras)</button>
     ${canSwitch()?`<button class="mrow" data-a="role"><i>${ICON.swap}</i>Cambiar de modo</button><button class="mrow" data-a="admin"><i>${ICON.shield}</i>Panel de administración</button>`:''}
