@@ -396,6 +396,49 @@ function zamb(){
   <td class="r" style="white-space:nowrap">${z.main?'':`<button class="btn" data-zo="${z.port}">Abrir panel</button> `}<button class="btn" data-zc="${esc(link(z.port,z.code))}">Copiar enlace móviles</button>${z.main?'':` <button class="btn" data-zs="${esc(z.slug)}" data-za="${z.running?'stop':'start'}">${z.running?'Apagar':'Encender'}</button> <button class="btn red" data-zd="${esc(z.slug)}">Quitar</button>`}</td></tr>`).join('')}</tbody></table>
   <div class="add" style="flex-wrap:wrap;margin-top:12px"><input id="zn" placeholder="Nombre de la nueva zambomba" style="flex:2;min-width:180px"><input id="zc" placeholder="Código (ej. otra-2026)" style="flex:1;min-width:140px"><button class="btn" id="zadd">Crear zambomba</button></div></div>`;
 }
+
+/* AGOTADOS AHORA (se aplican a camareros, cocina y clientes) */
+function soldPanel(){
+  const now=new Set((D.events&&D.events.now)||[]),cats=D.menu||[];
+  return `<div class="card pad" style="margin:12px 0"><div style="font-weight:600;margin-bottom:6px">Agotados ahora ${now.size?`<span class="pill" style="margin-left:6px;color:#f3c9c9">${now.size}</span>`:''}</div>
+  <p class="hint" style="margin:0 0 10px">Toca un producto para marcarlo como agotado (se quita al momento de las barras, de cocina y de la carta de los clientes). Vuelve a tocarlo para ponerlo disponible.${D.cloudOn?' Los clientes con datos móviles lo ven en unos segundos.':' Para que los clientes con datos móviles lo vean, publica una vez la carta (botón de arriba); después se actualiza solo.'}</p>
+  ${cats.map(c=>`<div class="hint" style="margin:8px 0 4px;letter-spacing:.06em">${esc(c.name.toUpperCase())}</div><div style="display:flex;gap:6px;flex-wrap:wrap">${c.items.map(i=>{const o=now.has(i.n);return `<button class="btn" data-so="${esc(i.n)}" style="${o?'background:#5a2a2a;border-color:#a94a4a;color:#fff;text-decoration:line-through':''}">${esc(i.n)}${o?' · agotado':''}</button>`}).join('')}</div>`).join('')}
+  ${now.size?`<div style="margin-top:12px"><button class="btn" id="soAll">Poner todo disponible</button></div>`:''}</div>`;
+}
+/* ASPECTO DE LA CARTA PARA CLIENTES */
+const PRESETS=[['Oscuro dorado','#121110','#c9a36a'],['Claro crema','#f6f1e7','#9a6b2f'],['Navidad','#0f2218','#d8b04a'],['Rojo zambomba','#1b0f0f','#d94b3d'],['Noche azul','#0e1522','#6ea8ff']];
+const hxrgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),lum=h=>{const[r,g,b]=hxrgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b},mix=(a,b,t)=>'#'+hxrgb(a).map((v,i)=>Math.round(v+(hxrgb(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
+const TB=document.createElement('div');let TH=null;
+function thPreview(){
+  const bg=TH.bg,ac=TH.ac,light=lum(bg)>.4,tx=light?'#1d1a16':'#f1ece3',s1=mix(bg,tx,.07),ln=mix(bg,tx,.16),mu=mix(bg,tx,.55),ac2=light?mix(ac,'#000000',.25):mix(ac,'#ffffff',.3),on=lum(ac)>.45?'#1a1409':'#fff';
+  const fs={s:12.5,m:14,l:16}[TH.size]||14,item=(n,p,x)=>TH.layout==='cards'?`<div style="border:1px solid ${ln};border-radius:12px;background:${s1};padding:10px;display:flex;flex-direction:column;gap:6px"><div>${n}<div style="color:${ac2};font-size:.9em">${p}</div></div><div style="text-align:right"><span style="display:inline-block;width:28px;height:28px;border-radius:50%;background:${ac};color:${on};text-align:center;line-height:27px;font-size:18px">+</span></div></div>`:`<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid ${ln}"><div style="flex:1">${n}<div style="color:${ac2};font-size:.9em">${p}</div></div><span style="display:inline-block;width:28px;height:28px;border-radius:50%;background:${ac};color:${on};text-align:center;line-height:27px;font-size:18px">+</span></div>`;
+  return `<div style="background:${bg};color:${tx};border-radius:16px;border:1px solid var(--line2);overflow:hidden;font-size:${fs}px;max-width:330px"><div style="padding:12px 14px 8px;border-bottom:1px solid ${ln}"><div style="font-weight:600;letter-spacing:3px;color:${ac2}">${esc(TH.title||'SOLERA')}</div><div style="color:${mu};font-size:.85em">${esc(D.event||'Tu zambomba')}</div><div style="display:flex;gap:6px;margin-top:8px"><span style="background:${ac};color:${on};border-radius:14px;padding:4px 10px;font-weight:600">Comida</span><span style="border:1px solid ${ln};background:${s1};border-radius:14px;padding:4px 10px;color:${mu}">Bebida</span></div></div>
+  ${TH.msg?`<div style="margin:8px 12px 0;background:${s1};border:1px solid ${ln};border-radius:10px;padding:7px 10px;color:${mix(bg,tx,.72)};font-size:.9em">${esc(TH.msg)}</div>`:''}
+  <div style="padding:6px 12px 12px;${TH.layout==='cards'?'display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px':''}">${item('Chicharrones','4,00 €')}${item('Tostada de zurrapa','3,50 €')}${item('Cerveza','2,00 €')}${item('Mosto','1,50 €')}</div>
+  <div style="background:${ac};color:${on};text-align:center;padding:10px;font-weight:600">Ver mi pedido · 2 · 7,50 €</div></div>`;
+}
+function drawTheme(){
+  if(!TH)TH=Object.assign({bg:'#121110',ac:'#c9a36a',title:'',msg:'',layout:'list',size:'m'},D.theme||{});
+  const sel=(k,v,l)=>`<button class="btn" data-tk="${k}" data-tv="${v}" style="${TH[k]===v?'border-color:var(--c1,#c9a36a);color:#e8c88e':''}">${l}</button>`;
+  TB.innerHTML=`<div class="card pad" style="margin:12px 0"><div style="font-weight:600;margin-bottom:6px">Aspecto de la carta para clientes</div>
+  <p class="hint" style="margin:0 0 10px">Cambia cómo ven la carta los clientes al escanear el QR: colores, título, mensaje y cómo se muestran los productos.</p>
+  <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start"><div style="flex:1;min-width:250px">
+    <div class="hint" style="margin:0 0 4px">Estilos listos</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${PRESETS.map((x,i)=>`<button class="btn" data-pr="${i}"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${x[2]};border:2px solid ${x[1]};vertical-align:-1px;margin-right:6px"></span>${x[0]}</button>`).join('')}</div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px"><label class="hint" style="margin:0">Fondo<br><input type="color" id="thbg" value="${TH.bg}" style="width:60px;height:36px;padding:2px"></label><label class="hint" style="margin:0">Color principal<br><input type="color" id="thac" value="${TH.ac}" style="width:60px;height:36px;padding:2px"></label></div>
+    <div class="hint" style="margin:0 0 4px">Título de arriba (si lo dejas vacío sale SOLERA)</div><div class="add" style="margin:0 0 10px"><input id="thti" maxlength="30" value="${esc(TH.title)}" placeholder="SOLERA"></div>
+    <div class="hint" style="margin:0 0 4px">Mensaje para los clientes (opcional)</div><div class="add" style="margin:0 0 10px"><input id="thms" maxlength="160" value="${esc(TH.msg)}" placeholder="Ej. Enseña el QR al camarero y paga con tarjeta o efectivo"></div>
+    <div class="hint" style="margin:0 0 4px">Cómo se ven los productos</div><div style="display:flex;gap:6px;margin-bottom:10px">${sel('layout','list','Lista')}${sel('layout','cards','Tarjetas')}</div>
+    <div class="hint" style="margin:0 0 4px">Tamaño del texto</div><div style="display:flex;gap:6px;margin-bottom:14px">${sel('size','s','Pequeño')}${sel('size','m','Normal')}${sel('size','l','Grande')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="thsv">Guardar aspecto</button><button class="btn" id="thrs">Volver al original</button></div></div>
+  <div><div class="hint" style="margin:0 0 4px">Así lo verán</div><div id="thp">${thPreview()}</div></div></div></div>`;
+  const pv=()=>{$('#thp',TB).innerHTML=thPreview()};
+  TB.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{const x=PRESETS[+b.dataset.pr];TH.bg=x[1];TH.ac=x[2];drawTheme()});
+  TB.querySelectorAll('[data-tk]').forEach(b=>b.onclick=()=>{TH[b.dataset.tk]=b.dataset.tv;drawTheme()});
+  $('#thbg',TB).oninput=e=>{TH.bg=e.target.value;pv()};$('#thac',TB).oninput=e=>{TH.ac=e.target.value;pv()};
+  $('#thti',TB).oninput=e=>{TH.title=e.target.value;pv()};$('#thms',TB).oninput=e=>{TH.msg=e.target.value;pv()};
+  $('#thsv',TB).onclick=async()=>{try{const r=await api('/api/admin/theme',{theme:TH});D.theme=r.theme;alert('Aspecto guardado.'+(D.cloudOn?' Los clientes lo verán en unos segundos.':' Si los clientes usan datos móviles, publica la carta (botón de más arriba) para que lo vean.'))}catch(e){alert(e.message)}};
+  $('#thrs',TB).onclick=async()=>{if(!confirm('¿Volver al aspecto original?'))return;try{await api('/api/admin/theme',{reset:true});D.theme=null;TH=null;drawTheme()}catch(e){alert(e.message)}};
+}
 function draw(){
   if(!D)return;const S=stats(),n=S.L.length;
   const top=Object.entries(S.items).sort((a,b)=>b[1].q-a[1].q).slice(0,10),mx=top[0]?top[0][1].q:1;
@@ -408,19 +451,21 @@ function draw(){
   <p class="hint" style="margin:0">Código del evento: <b style="color:var(--tx)">${esc(D.code)}</b>${D.self.length?' · este servidor: '+D.self.map(esc).join(', '):''}${D.peers.length?' · enlazado con '+D.peers.map(esc).join(', '):''}</p>
   ${zamb()}
   ${qrBlock()}
+  ${soldPanel()}
+  <div id="themeHold"></div>
   ${repBody(S,1)}
   <h2>CARTA Y PRECIOS</h2><div id="menuHold"></div>
   <h2>BIZUM POR CAMARERO</h2><div class="card"><table><tbody>${D.bizum.map(b=>`<tr><td>${esc(b.name)}</td><td class="r"><label class="sw"><input type="checkbox" data-bz="${esc(b.name)}" ${b.on?'checked':''}>${b.on?'Sí':'No'}</label></td></tr>`).join('')||'<tr><td class="hint">Todavía no hay camareros. Añade uno abajo o espera a que hagan su primer pedido.</td></tr>'}</tbody></table></div>
   <div class="add"><input id="newbz" placeholder="Añadir camarero con Bizum (nombre tal como lo escribe al entrar)"><button class="btn" id="addbz">Añadir</button></div>
   <p class="hint">Los cambios llegan al móvil del camarero en menos de un minuto. Si usas dos servidores, haz el cambio en los dos.</p>
   <h2>NUEVA NOCHE</h2><button class="btn red" id="reset">Borrar los datos de este servidor</button><img src="/volden-logo.png" alt="Vølden Spark Studio" style="display:block;height:26px;margin:36px auto 0;opacity:.85">`;
-  $('#menuHold').replaceWith(MB);if(!ME)loadMenu();
+  $('#menuHold').replaceWith(MB);if(!TB.firstChild)drawTheme();$('#themeHold').replaceWith(TB);document.querySelectorAll('[data-so]').forEach(b=>b.onclick=async()=>{const n=b.dataset.so,on=((D.events&&D.events.now)||[]).includes(n);try{await api('/api/admin/sold',{n,sold:!on});refresh()}catch(e){alert(e.message)}});if($('#soAll'))$('#soAll').onclick=async()=>{try{await api('/api/admin/sold',{list:[]});refresh()}catch(e){alert(e.message)}};if(!ME)loadMenu();
   window.scrollTo(0,y);
   $('#csv').onclick=csv;$('#share').onclick=share;
   if($('#qrc'))qrCanvas($('#qrc'),qrUrl(),600);
   if($('#qcc')){$('#qcc').oninput=e=>{QCC=e.target.value};$('#qem').oninput=e=>{QEM=e.target.value};$('#qpw').oninput=e=>{QPW=e.target.value};
     $('#qccs').onclick=async()=>{try{const r=await api('/api/admin/ccode',{ccode:$('#qcc').value});QCC=null;D.ccode=r.ccode;draw();alert('Código de clientes guardado: '+r.ccode+'. Publica la carta para que lo reconozcan.')}catch(e){alert(e.message)}};
-    $('#qpub').onclick=async()=>{const b=$('#qpub');b.textContent='Publicando…';try{const r=await api('/api/admin/publishmenu',{email:QEM,password:QPW});QPW='';alert('Carta publicada para el código «'+r.ccode+'». Ya la ven los clientes que escaneen el QR.');draw()}catch(e){b.textContent='Publicar carta para clientes';alert(e.message)}}}
+    $('#qpub').onclick=async()=>{const b=$('#qpub');b.textContent='Publicando…';try{const r=await api('/api/admin/publishmenu',{email:QPW?QEM:'',password:QPW});QPW='';alert('Carta publicada para el código «'+r.ccode+'». Ya la ven los clientes que escaneen el QR.');draw()}catch(e){b.textContent='Publicar carta para clientes';alert(e.message)}}}
   if($('#qru'))$('#qru').oninput=e=>{QRU=e.target.value.trim()||null;qrCanvas($('#qrc'),qrUrl(),600)};
   document.querySelectorAll('[data-qm]').forEach(b=>b.onclick=()=>{QRM=b.dataset.qm;draw()});
   if($('#qrp'))$('#qrp').onclick=qrPoster;

@@ -132,3 +132,7 @@ Cada zambomba tiene su **código de clientes** (por defecto sale del nombre, p. 
 - El pedido del cliente lleva ese código y el camarero rechaza los de otra zambomba ("Este QR es de otra zambomba").
 - Si cambias precios o productos, vuelve a publicar la carta. Sin internet en el servidor, el cliente verá la última publicada (o la carta general de la web).
 - En el modo WiFi del servidor no hace falta código: la página usa la carta del propio servidor.
+
+## Agotados y aspecto de la carta desde el panel
+- **Agotados ahora**: en el panel, toca un producto para marcarlo agotado (o disponible). Llega al momento a camareros, cocina y carta de clientes, y queda en el historial de agotados.
+- **Aspecto de la carta para clientes**: estilos listos o colores propios, título, mensaje, lista/tarjetas y tamaño del texto, con vista previa. Con datos móviles, publica la carta una vez (correo y contraseña de admin): después aspecto, carta y agotados se actualizan solos mientras el servidor siga encendido.

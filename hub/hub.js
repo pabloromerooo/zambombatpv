@@ -87,7 +87,7 @@ function track(raw,src){
     const nw=m.list.map(String),now=Date.now();
     nw.filter(n=>!ev.now.includes(n)).forEach(n=>ev.sold.push({n,s:'agotado',ts:now}));
     ev.now.filter(n=>!nw.includes(n)).forEach(n=>ev.sold.push({n,s:'disponible',ts:now}));
-    ev.now=nw;saveEv();return;
+    ev.now=nw;saveEv();pushSoon();return;
   }
   if(src==='barra'&&m.t==='order'&&m.o&&m.o.id){
     const x=m.o,o=ledger[x.id]||{id:x.id,void:false,num:null,paidAt:0};
@@ -110,11 +110,34 @@ const MIME={'.html':'text/html; charset=utf-8','.json':'application/json','.js':
 const ips=()=>Object.values(os.networkInterfaces()).flat().filter(i=>i&&i.family==='IPv4'&&!i.internal).map(i=>i.address);
 const log=(...a)=>console.log(new Date().toLocaleTimeString('es-ES'),...a);
 
+
+/* aspecto de la carta de clientes + sesión con la nube (para publicar carta, aspecto y agotados) */
+const hx=(v,d)=>/^#[0-9a-f]{6}$/i.test(String(v||''))?String(v).toLowerCase():d;
+const THEME=()=>{const t=local.theme;return t&&typeof t==='object'?t:null};
+const cleanTheme=t=>({bg:hx(t.bg,'#121110'),ac:hx(t.ac,'#c9a36a'),title:String(t.title||'').trim().slice(0,30),msg:String(t.msg||'').trim().slice(0,160),layout:t.layout==='cards'?'cards':'list',size:['s','m','l'].includes(t.size)?t.size:'m'});
+const SBU=process.env.SUPABASE_URL||'https://trvpotojljatuoyegbbu.supabase.co',SBK='sb_publishable_fQ20fycMsWe3PHCXSNV1kQ_BCdh9P9W',SBH=t=>({apikey:SBK,'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{})});
+let cloud=null,pushT=0;
+async function cloudLogin(email,password){
+  const r=await fetch(SBU+'/auth/v1/token?grant_type=password',{method:'POST',headers:SBH(),body:JSON.stringify({email,password})});
+  const a=await r.json();if(!r.ok)throw new Error('No se pudo entrar: '+(a.error_description||a.msg||r.status));
+  cloud={tok:a.access_token,ref:a.refresh_token,exp:Date.now()+(a.expires_in||3600)*1000};
+}
+async function pushCloud(){
+  if(!cloud)throw new Error('sin sesión');
+  if(Date.now()>cloud.exp-60000){
+    const r=await fetch(SBU+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:SBH(),body:JSON.stringify({refresh_token:cloud.ref})});
+    const a=await r.json();if(!r.ok){cloud=null;throw new Error('La sesión de la nube ha caducado, vuelve a publicar')}
+    cloud={tok:a.access_token,ref:a.refresh_token,exp:Date.now()+(a.expires_in||3600)*1000};
+  }
+  const up=await fetch(SBU+'/rest/v1/event_menus?on_conflict=code',{method:'POST',headers:Object.assign(SBH(cloud.tok),{Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({code:CCODE().toLowerCase(),name:cfg().event||'',menu:cfg().menu||[],theme:THEME(),sold:ev.now||[],updated_at:new Date().toISOString()})});
+  if(!up.ok)throw new Error('No se pudo publicar ('+up.status+'). ¿Es una cuenta de administrador?');
+}
+const pushSoon=()=>{if(!cloud)return;clearTimeout(pushT);pushT=setTimeout(()=>pushCloud().catch(e=>log('Nube:',e.message)),1500)};
 const send=(res,code,body,type='application/json')=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'x-pin,content-type'});res.end(body)};
 const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://x'),p=u.pathname;
   if(p==='/api/join'){return same(u.searchParams.get('code')||'',CODE())?send(res,200,JSON.stringify({ok:true,event:cfg().event||'',bizum:bizumOn(u.searchParams.get('name'))})):send(res,401,'{"error":"código incorrecto"}')}
-  if(p==='/api/config'){const c=cfg();return send(res,200,JSON.stringify({menu:c.menu||null,goal:c.goal||0,event:c.event||'',ccode:CCODE()}))}
+  if(p==='/api/config'){const c=cfg();return send(res,200,JSON.stringify({menu:c.menu||null,goal:c.goal||0,event:c.event||'',ccode:CCODE(),theme:THEME()}))}
   if(p==='/api/info')return send(res,200,JSON.stringify({ips:ips(),port:PORT,clients:[...clients].filter(c=>c.role!=='hub').map(c=>({role:c.role,dev:c.dev})),peers:PEERS(),self:ips().map(i=>i+':'+PORT)}));
   if(p==='/api/sold')return send(res,200,JSON.stringify({list:ev.now||[]}));
   if(p==='/api/used'){const id=String(u.searchParams.get('id')||'');return send(res,200,JSON.stringify({used:!!(id&&ledger[id]&&!ledger[id].void)}))}
@@ -127,7 +150,7 @@ const server=http.createServer((req,res)=>{
       const cl={barra:0,cocina:0,caja:0};clients.forEach(c=>{if(cl[c.role]!=null)cl[c.role]++});
       const names=new Map();const add=n=>{if(n&&!names.has(norm(n)))names.set(norm(n),n)};
       Object.values(ledger).forEach(o=>add(o.w));(cfg().bizum||[]).forEach(add);Object.keys(local.bizum).forEach(add);
-      return send(res,200,JSON.stringify({ccode:CCODE(),child:IS_CHILD,port:PORT,zambombas:zs.map(z=>Object.assign({},z,{running:!!procs[z.slug]})),event:cfg().event||'',code:CODE(),goal:cfg().goal||0,clients:cl,peers:PEERS(),self:ips().map(i=>i+':'+PORT),
+      return send(res,200,JSON.stringify({ccode:CCODE(),theme:THEME(),cloudOn:!!cloud,child:IS_CHILD,port:PORT,zambombas:zs.map(z=>Object.assign({},z,{running:!!procs[z.slug]})),event:cfg().event||'',code:CODE(),goal:cfg().goal||0,clients:cl,peers:PEERS(),self:ips().map(i=>i+':'+PORT),
         menu:cfg().menu||[],menuLocal:Array.isArray(local.menu)&&local.menu.length>0,orders:Object.values(ledger),events:ev,kdiag:{sync:Object.values(sync.log||{}).filter(l=>l.status).length,ver:3},bizum:[...names.values()].sort((a,b)=>a.localeCompare(b)).map(n=>({name:n,on:bizumOn(n)}))}));
     }
     if(req.method==='POST'){
@@ -140,7 +163,7 @@ const server=http.createServer((req,res)=>{
           if(!m.length)return send(res,400,'{"error":"la carta está vacía"}');
           {const nm=new Set(m.flatMap(c=>c.items.map(i=>i.n))),om=new Set((cfg().menu||[]).flatMap(c=>c.items.map(i=>i.n))),now=Date.now();
             [...om].filter(n=>!nm.has(n)).forEach(n=>ev.menu.push({n,s:'retirado',ts:now}));[...nm].filter(n=>!om.has(n)).forEach(n=>ev.menu.push({n,s:'añadido',ts:now}));saveEv()}
-          local.menu=m;if(j.goal!=null)local.goal=Math.max(0,+j.goal||0);writeJ(LOCAL,local);log('Carta actualizada desde el panel ('+m.reduce((a,c)=>a+c.items.length,0)+' productos)');return send(res,200,'{"ok":true}')}
+          local.menu=m;if(j.goal!=null)local.goal=Math.max(0,+j.goal||0);writeJ(LOCAL,local);pushSoon();log('Carta actualizada desde el panel ('+m.reduce((a,c)=>a+c.items.length,0)+' productos)');return send(res,200,'{"ok":true}')}
         if(p==='/api/admin/zambombas'&&!IS_CHILD){
           if(j.name!=null){const r=zCreate(j.name,j.code);return send(res,r.error?400:200,JSON.stringify(r))}
           const z=zs.find(x=>x.slug===j.slug);if(!z)return send(res,404,'{"error":"no existe"}');
@@ -152,14 +175,19 @@ const server=http.createServer((req,res)=>{
           if(c.length<3)return send(res,400,'{"error":"El código de clientes tiene que tener al menos 3 letras"}');
           local.ccode=c;writeJ(LOCAL,local);return send(res,200,JSON.stringify({ok:true,ccode:c}))}
         if(p==='/api/admin/publishmenu'){
-          const SBU=process.env.SUPABASE_URL||'https://trvpotojljatuoyegbbu.supabase.co',KEY='sb_publishable_fQ20fycMsWe3PHCXSNV1kQ_BCdh9P9W',H=t=>({apikey:KEY,'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{})});
           return (async()=>{try{
-            const r=await fetch(SBU+'/auth/v1/token?grant_type=password',{method:'POST',headers:H(),body:JSON.stringify({email:String(j.email||''),password:String(j.password||'')})});
-            const a=await r.json();if(!r.ok)return send(res,400,JSON.stringify({error:'No se pudo entrar: '+(a.error_description||a.msg||r.status)}));
-            const up=await fetch(SBU+'/rest/v1/event_menus?on_conflict=code',{method:'POST',headers:Object.assign(H(a.access_token),{Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({code:CCODE().toLowerCase(),name:cfg().event||'',menu:cfg().menu||[],updated_at:new Date().toISOString()})});
-            if(!up.ok)return send(res,400,JSON.stringify({error:'No se pudo publicar ('+up.status+'). ¿Es una cuenta de administrador?'}));
-            log('Carta publicada para clientes con el código '+CCODE());send(res,200,JSON.stringify({ok:true,ccode:CCODE()}))
-          }catch(e){send(res,400,JSON.stringify({error:'Sin internet o sin acceso a la nube: '+e.message}))}})()}
+            if(j.email||!cloud)await cloudLogin(String(j.email||''),String(j.password||''));
+            await pushCloud();log('Carta, aspecto y agotados publicados para clientes con el código '+CCODE());send(res,200,JSON.stringify({ok:true,ccode:CCODE()}))
+          }catch(e){send(res,400,JSON.stringify({error:e.message.startsWith('No se')||e.message.startsWith('La ses')?e.message:'Sin internet o sin acceso a la nube: '+e.message}))}})()}
+        if(p==='/api/admin/sold'){
+          let list=Array.isArray(j.list)?j.list.map(String):(ev.now||[]).slice();
+          if(j.n){const n=String(j.n);const has=list.includes(n);if(j.sold===true&&!has)list.push(n);else if(j.sold===false)list=list.filter(x=>x!==n)}
+          list=list.slice(0,300);
+          const raw=JSON.stringify({t:'sold',list,src:'caja'});track(raw,'caja');deliverLocal(raw,'caja',null);toPeers(raw);
+          log('Agotados cambiados desde el panel: '+(list.join(', ')||'ninguno'));return send(res,200,JSON.stringify({ok:true,list}))}
+        if(p==='/api/admin/theme'){
+          if(j.reset===true)delete local.theme;else local.theme=cleanTheme(j.theme||{});
+          writeJ(LOCAL,local);pushSoon();return send(res,200,JSON.stringify({ok:true,theme:THEME()}))}
         if(p==='/api/admin/soldtime'){
           const n=String(j.n||'').slice(0,60);if(!n)return send(res,400,'{"error":"falta el producto"}');
           if(j.del===true){ev.sold=ev.sold.filter(e=>e.n!==n);saveEv();return send(res,200,'{"ok":true}')}
