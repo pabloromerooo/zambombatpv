@@ -1428,11 +1428,27 @@ function openScore(get){
     const b=$('[data-b]',m);b.hidden=!g;if(g){const p=Math.min(100,d.c/100/g*100);$('i',b).style.width=p+'%';$('[data-g]',m).textContent=`${Math.round(d.c/100/g*100)}% del objetivo de ${eur(g)}`}};
   draw();const iv=setInterval(draw,1000);m.onclose=()=>clearInterval(iv);
 }
+/* leer un QR de una foto (sirve cuando la cámara en directo no está disponible, p. ej. al abrir la app por http en la red local) */
+async function qrFromFile(file){
+  let bmp=null;
+  try{bmp=await createImageBitmap(file)}catch{}
+  if(!bmp){bmp=await new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u})}
+  const W=bmp.width||bmp.naturalWidth,H=bmp.height||bmp.naturalHeight;
+  if('BarcodeDetector' in window){try{const r=await new BarcodeDetector({formats:['qr_code']}).detect(bmp);if(r[0]&&r[0].rawValue)return r[0].rawValue}catch{}}
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  for(const mx of [1100,1700,700,2400]){
+    const sc=Math.min(1,mx/Math.max(W,H));cv.width=Math.round(W*sc);cv.height=Math.round(H*sc);cx.drawImage(bmp,0,0,cv.width,cv.height);
+    const d=cx.getImageData(0,0,cv.width,cv.height),r=jsQR(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'});if(r&&r.data)return r.data;
+    await new Promise(r=>setTimeout(r,0));
+  }
+  return '';
+}
 function scanCustomer(){
   if(Object.keys(cart).length){toast('Termina o vacía el pedido que tienes abierto antes de escanear',{kind:'warn',ms:3500});return}
   const m=modal(`<h2>Escanear pedido de cliente</h2><p class="hint">Pídele al cliente que te enseñe su QR. Se carga el pedido y solo tienes que cobrar.</p>
     <div class="scan"><video playsinline muted></video><div class="frame"></div></div>
-    <div class="st" style="text-align:center;margin:6px 0" data-n>Apunta a su pantalla</div><button class="btn full" data-flip>Cambiar cámara</button>`);
+    <div class="st" style="text-align:center;margin:6px 0" data-n>Apunta a su pantalla</div><button class="btn full" data-flip>Cambiar cámara</button>
+    <button class="btn full" data-ph style="margin-top:8px">Hacer foto al QR</button><input type="file" accept="image/*" capture="environment" data-pf hidden>`);
   let facing='environment',stop=()=>{},busy=false;
   const onCode=async c=>{
     if(busy||!c.startsWith('C1'))return;busy=true;
@@ -1449,7 +1465,11 @@ function scanCustomer(){
       submitOrder();
     }catch{toast('QR no válido',{kind:'bad'})}finally{setTimeout(()=>busy=false,1200)}
   };
-  const go=()=>{stop();stop=startScan($('video',m),onCode,()=>{$('[data-n]',m).textContent='Cámara no disponible';$('[data-n]',m).className='st bad'},facing)};
+  const go=()=>{stop();stop=startScan($('video',m),onCode,()=>{const n=$('[data-n]',m);n.textContent='La cámara en directo no está disponible aquí. Pulsa «Hacer foto al QR».';n.className='st bad';$('[data-ph]',m).classList.add('pri')},facing)};
+  const pf=$('[data-pf]',m);$('[data-ph]',m).onclick=()=>pf.click();
+  pf.onchange=async()=>{const f=pf.files&&pf.files[0];pf.value='';if(!f)return;const n=$('[data-n]',m);n.textContent='Leyendo el QR…';n.className='st';
+    let c='';try{c=await qrFromFile(f)}catch{}
+    if(c&&c.startsWith('C1'))onCode(c);else{n.textContent='No se ha podido leer. Haz la foto más cerca y con el QR entero y recto.';n.className='st bad';buzz([80,40,80])}};
   m.onclose=()=>stop();$('[data-flip]',m).onclick=()=>{facing=facing==='user'?'environment':'user';go()};go();
 }
 async function barQR(){
