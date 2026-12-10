@@ -138,27 +138,37 @@ const pushSoon=()=>{if(!cloud)return;clearTimeout(pushT);pushT=setTimeout(()=>pu
    El servidor se hace un certificado propio con openssl (viene en el Mac) y atiende http y https por el mismo puerto. */
 function ensureCert(){
   try{
-    const dir=path.join(__dirname,'cert'),kf=path.join(dir,'key.pem'),cf=path.join(dir,'cert.pem'),mf=path.join(dir,'ips.txt');
-    const cur=ips().concat(['127.0.0.1']),old=(()=>{try{return fs.readFileSync(mf,'utf8').split(',').filter(Boolean)}catch{return[]}})();
-    const ok=fs.existsSync(kf)&&fs.existsSync(cf)&&cur.every(i=>old.includes(i));
-    if(!ok){
-      const all=[...new Set(cur.concat(old))];fs.mkdirSync(dir,{recursive:true});
-      const cnf=path.join(dir,'openssl.cnf');
-      fs.writeFileSync(cnf,'[req]\ndistinguished_name=dn\nprompt=no\nx509_extensions=v3\n[dn]\nCN=Solera TPV\n[v3]\nsubjectAltName=@alt\nbasicConstraints=CA:FALSE\n[alt]\nDNS.1=localhost\n'+all.map((a,i)=>'IP.'+(i+1)+'='+a).join('\n')+'\n');
-      cp.execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',kf,'-out',cf,'-days','825','-config',cnf,'-extensions','v3'],{stdio:'ignore'});
-      fs.writeFileSync(mf,all.join(','));
+    const dir=path.join(__dirname,'cert'),P=f=>path.join(dir,f),ex=f=>fs.existsSync(P(f));
+    fs.mkdirSync(dir,{recursive:true});
+    const run=a=>cp.execFileSync('openssl',a,{stdio:'ignore'});
+    /* 1) una entidad certificadora propia, que se crea una sola vez: es la que el móvil instala (y en la que confía) */
+    if(!ex('ca.pem')||!ex('ca.key')){
+      fs.writeFileSync(P('ca.cnf'),'[req]\ndistinguished_name=dn\nprompt=no\nx509_extensions=v3\n[dn]\nCN=Solera TPV Local CA\n[v3]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\nsubjectKeyIdentifier=hash\n');
+      run(['req','-x509','-newkey','rsa:2048','-nodes','-keyout',P('ca.key'),'-out',P('ca.pem'),'-days','3650','-config',P('ca.cnf')]);
+      ['key.pem','cert.pem','ips.txt'].forEach(f=>{try{fs.unlinkSync(P(f))}catch{}});
     }
-    return {key:fs.readFileSync(kf),cert:fs.readFileSync(cf)};
+    /* 2) el certificado del servidor, firmado por esa entidad; se rehace si cambia la IP, sin que el móvil tenga que volver a instalar nada */
+    const cur=ips().concat(['127.0.0.1']),old=(()=>{try{return fs.readFileSync(P('ips.txt'),'utf8').split(',').filter(Boolean)}catch{return[]}})();
+    if(!(ex('key.pem')&&ex('cert.pem')&&cur.every(i=>old.includes(i)))){
+      const all=[...new Set(cur.concat(old))];
+      fs.writeFileSync(P('srv.ext'),'subjectAltName=DNS:localhost,'+all.map(a=>'IP:'+a).join(',')+'\nbasicConstraints=CA:FALSE\nkeyUsage=digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\n');
+      run(['req','-new','-newkey','rsa:2048','-nodes','-keyout',P('key.pem'),'-out',P('srv.csr'),'-subj','/CN=Solera TPV']);
+      run(['x509','-req','-in',P('srv.csr'),'-CA',P('ca.pem'),'-CAkey',P('ca.key'),'-CAcreateserial','-out',P('cert.pem'),'-days','800','-extfile',P('srv.ext')]);
+      fs.writeFileSync(P('ips.txt'),all.join(','));
+    }
+    return {key:fs.readFileSync(P('key.pem')),cert:fs.readFileSync(P('cert.pem'))};
   }catch(e){return null}
 }
+const CAFILE=path.join(__dirname,'cert','ca.pem');
 const send=(res,code,body,type='application/json')=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'x-pin,content-type'});res.end(body)};
 const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://x'),p=u.pathname;
   if(p==='/api/join'){return same(u.searchParams.get('code')||'',CODE())?send(res,200,JSON.stringify({ok:true,event:cfg().event||'',bizum:bizumOn(u.searchParams.get('name'))})):send(res,401,'{"error":"código incorrecto"}')}
   if(p==='/api/config'){const c=cfg();return send(res,200,JSON.stringify({menu:c.menu||null,goal:c.goal||0,event:c.event||'',ccode:CCODE(),theme:THEME()}))}
-  if(p==='/api/info')return send(res,200,JSON.stringify({ips:ips(),port:PORT,tls:!!tlsServer,clients:[...clients].filter(c=>c.role!=='hub').map(c=>({role:c.role,dev:c.dev})),peers:PEERS(),self:ips().map(i=>i+':'+PORT)}));
+  if(p==='/api/info')return send(res,200,JSON.stringify({ips:ips(),port:PORT,tls:!!tlsServer,ca:fs.existsSync(CAFILE),clients:[...clients].filter(c=>c.role!=='hub').map(c=>({role:c.role,dev:c.dev})),peers:PEERS(),self:ips().map(i=>i+':'+PORT)}));
   if(p==='/api/sold')return send(res,200,JSON.stringify({list:ev.now||[]}));
   if(p==='/api/used'){const id=String(u.searchParams.get('id')||'');return send(res,200,JSON.stringify({used:!!(id&&ledger[id]&&!ledger[id].void)}))}
+  if(p==='/ca.crt'){return fs.readFile(CAFILE,(e,b)=>{if(e){res.writeHead(404);return res.end('no')}res.writeHead(200,{'Content-Type':'application/x-x509-ca-cert','Content-Disposition':'attachment; filename="solera-tpv-ca.crt"','Cache-Control':'no-store'});res.end(b)})}
   if(p==='/api/ping')return send(res,200,'{"ok":true}');
   if(p==='/admin'||p==='/admin/'||p==='/admin.html'){return fs.readFile(path.join(__dirname,'admin-local.html'),(e,b)=>e?send(res,404,'no'):send(res,200,b,'text/html; charset=utf-8'))}
   if(p.startsWith('/api/admin/')){
@@ -168,7 +178,7 @@ const server=http.createServer((req,res)=>{
       const cl={barra:0,cocina:0,caja:0};clients.forEach(c=>{if(cl[c.role]!=null)cl[c.role]++});
       const names=new Map();const add=n=>{if(n&&!names.has(norm(n)))names.set(norm(n),n)};
       Object.values(ledger).forEach(o=>add(o.w));(cfg().bizum||[]).forEach(add);Object.keys(local.bizum).forEach(add);
-      return send(res,200,JSON.stringify({ccode:CCODE(),tls:!!tlsServer,theme:THEME(),cloudOn:!!cloud,child:IS_CHILD,port:PORT,zambombas:zs.map(z=>Object.assign({},z,{running:!!procs[z.slug]})),event:cfg().event||'',code:CODE(),goal:cfg().goal||0,clients:cl,peers:PEERS(),self:ips().map(i=>i+':'+PORT),
+      return send(res,200,JSON.stringify({ccode:CCODE(),tls:!!tlsServer,ca:fs.existsSync(CAFILE),theme:THEME(),cloudOn:!!cloud,child:IS_CHILD,port:PORT,zambombas:zs.map(z=>Object.assign({},z,{running:!!procs[z.slug]})),event:cfg().event||'',code:CODE(),goal:cfg().goal||0,clients:cl,peers:PEERS(),self:ips().map(i=>i+':'+PORT),
         menu:cfg().menu||[],menuLocal:Array.isArray(local.menu)&&local.menu.length>0,orders:Object.values(ledger),events:ev,kdiag:{sync:Object.values(sync.log||{}).filter(l=>l.status).length,ver:3},bizum:[...names.values()].sort((a,b)=>a.localeCompare(b)).map(n=>({name:n,on:bizumOn(n)}))}));
     }
     if(req.method==='POST'){
@@ -320,7 +330,7 @@ front.listen(PORT,'0.0.0.0',()=>{
   console.log('\n  SOLERA TPV · servidor local\n');
   console.log('  Evento:',cfg().event||'(sin nombre)','· datos en hub/'+path.basename(DATA));
   console.log('  Código del evento:',CODE());
-  if(TLS)console.log('  Móviles (camareros) →',ips().map(i=>`https://${i}:${PORT}`).join('   ')||'(sin red Wi-Fi todavía)','\n    (la primera vez el móvil avisa de que no es una conexión privada: es normal, acepta. Si entran por http se pasan solos a https)');
+  if(TLS)console.log('  Móviles (camareros) →',ips().map(i=>`https://${i}:${PORT}`).join('   ')||'(sin red Wi-Fi todavía)','\n    (Si el móvil avisa de que no es una conexión privada, instala una vez el certificado: panel de administrador → «Instalar el certificado en los móviles». Si entran por http se pasan solos a https)');
   else console.log('  Móviles (camareros) →',ips().map(i=>`http://${i}:${PORT}`).join('   ')||'(sin red Wi-Fi todavía)','\n    (no se encontró openssl: sin https la cámara en directo y los avisos del sistema no funcionarán en los móviles)');
   console.log('  Esta tablet (cocina) → http://localhost:'+PORT);
   console.log('  Panel de administrador → http://localhost:'+PORT+'/admin   (PIN: '+PIN()+')\n');

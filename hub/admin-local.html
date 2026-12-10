@@ -454,8 +454,20 @@ function screens(){
   const row=(r,t,d)=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line2)"><div style="flex:1;min-width:180px"><b>${t}</b><div class="hint" style="margin:0">${d}</div></div><button class="btn" data-sa="${esc(lk(r))}">Abrir</button><button class="btn" data-sc="${esc(lk(r,lan))}">Copiar enlace (con cámara)</button></div>`;
   return `<div class="card pad" style="margin:12px 0"><div style="font-weight:600;margin-bottom:2px">Abrir pantallas</div>
   <p class="hint" style="margin:0 0 6px">Entra sin escribir nada. Ojo: en un mismo navegador solo puede haber una pantalla abierta a la vez (la última que abras sustituye a la anterior). Para tener varias, ábrelas en otro navegador, en una ventana privada o en otro dispositivo (copia el enlace).</p>
-  <p class="hint" style="margin:0 0 6px"><b style="color:var(--tx)">Cámara en directo en los móviles:</b> que abran la app con <b style="color:var(--tx)">${esc(D.self&&D.self[0]?'https://'+D.self[0]:'https://…')}</b> (con https). La primera vez el móvil avisa de que la conexión no es privada: en iPhone «Mostrar detalles» → «visitar este sitio web»; en Android «Avanzado» → «Continuar». Solo hay que aceptarlo una vez por móvil.</p>
+  <p class="hint" style="margin:0 0 6px"><b style="color:var(--tx)">Cámara en directo en los móviles:</b> que abran la app con <b style="color:var(--tx)">${esc(D.self&&D.self[0]?'https://'+D.self[0]:'https://…')}</b> (con https). Si el móvil avisa de que la conexión no es privada, instala antes el certificado (bloque de abajo): así desaparece el aviso y funcionan las notificaciones.</p>
   ${row('cocina','Cocina','Pantalla de comandas y avisos de cocina')}${row('caja','Caja','Cobros, tickets y resumen de caja')}${row('camarero','Barra','Tomar pedidos como camarero («Admin»)')}</div>`;
+}
+
+/* CERTIFICADO DE CONFIANZA PARA LOS MÓVILES */
+function certBlock(){
+  if(!D.tls||!D.ca)return '';
+  const host=(D.self&&D.self[0])?D.self[0]:location.host,url='http://'+host+'/ca.crt';
+  return `<div class="card pad" style="margin:12px 0"><div style="font-weight:600;margin-bottom:6px">Instalar el certificado en los móviles (una sola vez)</div>
+  <p class="hint" style="margin:0 0 10px">Para que las <b style="color:var(--tx)">notificaciones</b> y el modo sin conexión funcionen, el móvil tiene que confiar en este servidor. Se instala una vez por móvil y ya no hace falta repetirlo aunque cambie la IP.</p>
+  <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start"><div style="background:#fff;border-radius:12px;padding:8px;flex:none"><canvas id="certqr" style="width:150px;height:150px;display:block"></canvas></div>
+  <div style="flex:1;min-width:240px"><p class="hint" style="margin:0 0 6px">Con el móvil en el WiFi del evento, escanea el QR (o abre <b style="color:var(--tx)">${esc(url)}</b>) y:</p>
+  <p class="hint" style="margin:0 0 4px"><b style="color:var(--tx)">iPhone:</b> «Permitir» la descarga → Ajustes → «Perfil descargado» → Instalar. Después: Ajustes → General → Información → <b>Ajustes de confianza de certificados</b> → activar «Solera TPV Local CA».</p>
+  <p class="hint" style="margin:0"><b style="color:var(--tx)">Android:</b> guarda el archivo → Ajustes → Seguridad → Cifrado y credenciales → <b>Instalar un certificado</b> → Certificado de CA → elegir el archivo (hace falta tener bloqueo de pantalla).</p></div></div></div>`;
 }
 function draw(){
   if(!D)return;const S=stats(),n=S.L.length;
@@ -470,6 +482,7 @@ function draw(){
   ${zamb()}
   ${qrBlock()}
   ${screens()}
+  ${certBlock()}
   ${soldPanel()}
   <div id="themeHold"></div>
   ${repBody(S,1)}
@@ -482,6 +495,7 @@ function draw(){
   window.scrollTo(0,y);
   $('#csv').onclick=csv;$('#share').onclick=share;
   if($('#qrc'))qrCanvas($('#qrc'),qrUrl(),600);
+  if($('#certqr'))qrCanvas($('#certqr'),'http://'+((D.self&&D.self[0])?D.self[0]:location.host)+'/ca.crt',400);
   if($('#qcc')){$('#qcc').oninput=e=>{QCC=e.target.value};$('#qem').oninput=e=>{QEM=e.target.value};$('#qpw').oninput=e=>{QPW=e.target.value};
     $('#qccs').onclick=async()=>{try{const r=await api('/api/admin/ccode',{ccode:$('#qcc').value});QCC=null;D.ccode=r.ccode;draw();alert('Código de clientes guardado: '+r.ccode+'. Publica la carta para que lo reconozcan.')}catch(e){alert(e.message)}};
     $('#qpub').onclick=async()=>{const b=$('#qpub');b.textContent='Publicando…';try{const r=await api('/api/admin/publishmenu',{email:QPW?QEM:'',password:QPW});QPW='';alert('Carta publicada para el código «'+r.ccode+'». Ya la ven los clientes que escaneen el QR.');draw()}catch(e){b.textContent='Publicar carta para clientes';alert(e.message)}}}

@@ -463,14 +463,26 @@ async function askNotif(){
 }
 function nudgeNotif(){setTimeout(()=>{if(nSupported()&&Notification.permission==='default'&&!store.get('zmb.nasked',false)){store.set('zmb.nasked',true);toast('¿Activar los avisos del sistema?',{kind:'warn',ms:10000,action:['ACTIVAR',askNotif]})}},4000)}
 function openNotes(){
-  const st=nPerm(),lab={granted:'Activados ✔',default:'Sin activar',denied:'Bloqueados en el navegador',unsupported:'No disponibles con esta conexión (hace falta https)'}[st];
+  const st=nPerm(),lab={granted:'Activados ✔',default:'Sin activar',denied:'Bloqueados en el navegador',unsupported:'No disponibles con esta conexión'}[st];
   const hm=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
-  const m=modal(`<h2>Avisos</h2><p class="hint" style="margin:0 0 8px">Avisos del sistema: <b>${lab}</b>. Llegan aunque tengas la app en segundo plano, pero no con el móvil bloqueado mucho rato.</p>
+  const m=modal(`<h2>Avisos</h2><p class="hint" style="margin:0 0 8px">Avisos del sistema: <b>${lab}</b></p>
+    <div data-dg class="hint" style="margin:0 0 10px;line-height:1.5">Comprobando…</div>
     <div class="r" style="margin-bottom:10px">${st==='default'?'<button class="btn pri" data-en>Activar avisos</button>':''}${st==='granted'?'<button class="btn" data-ts>Probar aviso</button>':''}</div>
     <div>${AVISOS.length?AVISOS.map(n=>`<div class="nrow ${n.kind}"><small>${hm(n.t)}</small> <b>${esc(n.title)}</b>${n.body?`<br><span>${esc(n.body)}</span>`:''}</div>`).join(''):'<p class="hint">Todavía no ha llegado ningún aviso.</p>'}</div>`);
+  (async()=>{
+    const ok=t=>`<span style="color:var(--ok)">✔ ${t}</span>`,no=t=>`<span style="color:#ff9b9b">✘ ${t}</span>`,L=[];
+    const https=location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1';
+    L.push(https?ok('Conexión segura'):no('Estás en http: abre la app con la dirección https del servidor'));
+    let reg=null;try{reg=('serviceWorker' in navigator)&&await Promise.race([navigator.serviceWorker.getRegistration(),new Promise(r=>setTimeout(()=>r(null),1000))])}catch{}
+    if(https)L.push(reg?ok('Certificado de confianza (avisos y modo sin conexión disponibles)'):no('El móvil no confía en el certificado del servidor: instálalo una vez desde <a href="/ca.crt" style="color:var(--gold)">este enlace</a> (te lo explica el administrador en el panel) y vuelve a abrir la app'));
+    const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),sa=navigator.standalone||(matchMedia&&matchMedia('(display-mode: standalone)').matches);
+    if(ios&&!sa)L.push(no('En iPhone hay que abrir la app desde su icono en la pantalla de inicio (Compartir → Añadir a pantalla de inicio)'));
+    if(st==='denied')L.push(no('Los avisos están bloqueados: actívalos en los ajustes del navegador para este sitio'));
+    const d=$('[data-dg]',m);if(d)d.innerHTML=L.join('<br>');
+  })();
   const en=$('[data-en]',m);if(en)en.onclick=async()=>{m.close();await askNotif()};
-  const ts=$('[data-ts]',m);if(ts)ts.onclick=()=>{m.close();notify('Aviso de prueba','Así te llegará un aviso',{kind:'ok',sys:'always',tag:'test'})};
-}
+  const ts=$('[data-ts]',m);if(ts)ts.onclick=async()=>{m.close();const r=await sysNotify('Aviso de prueba','Así te llegará un aviso','test');notify('Aviso de prueba',r?'Enviado al sistema: mira la barra de notificaciones':'No se pudo mostrar como notificación del sistema',{kind:r?'ok':'bad',ms:6000})}
+};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-nt]');if(b){const o=b.closest('.ovl');o&&o.close();openNotes()}});
 
 /* ---------- modal ---------- */
