@@ -5,7 +5,7 @@
    - Reenvía los mensajes barra <-> cocina por WebSocket (sin internet, sin dependencias).
    Uso:  node hub.js [--port 8787] [--code solera-1670] [--evento nombre]        */
 'use strict';
-const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto');
+const http=require('http'),https=require('https'),net=require('net'),cp=require('child_process'),fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto');
 const arg=(k,d)=>{const i=process.argv.indexOf(k);return i>0&&process.argv[i+1]?process.argv[i+1]:d};
 const ROOT=path.resolve(__dirname,'..'),DATA=path.join(__dirname,(()=>{const e=String(arg('--evento',process.env.HUB_EVENTO||'')).replace(/[^\w-]/g,'');return e?'data-'+e:'data'})()),CFG=path.join(DATA,'config.json');
 const PORT=+(arg('--port',process.env.PORT||8787));
@@ -133,6 +133,24 @@ async function pushCloud(){
   if(!up.ok)throw new Error('No se pudo publicar ('+up.status+'). ¿Es una cuenta de administrador?');
 }
 const pushSoon=()=>{if(!cloud)return;clearTimeout(pushT);pushT=setTimeout(()=>pushCloud().catch(e=>log('Nube:',e.message)),1500)};
+
+/* HTTPS en el mismo puerto: el navegador solo deja usar la cámara en directo en páginas https (o localhost).
+   El servidor se hace un certificado propio con openssl (viene en el Mac) y atiende http y https por el mismo puerto. */
+function ensureCert(){
+  try{
+    const dir=path.join(__dirname,'cert'),kf=path.join(dir,'key.pem'),cf=path.join(dir,'cert.pem'),mf=path.join(dir,'ips.txt');
+    const cur=ips().concat(['127.0.0.1']),old=(()=>{try{return fs.readFileSync(mf,'utf8').split(',').filter(Boolean)}catch{return[]}})();
+    const ok=fs.existsSync(kf)&&fs.existsSync(cf)&&cur.every(i=>old.includes(i));
+    if(!ok){
+      const all=[...new Set(cur.concat(old))];fs.mkdirSync(dir,{recursive:true});
+      const cnf=path.join(dir,'openssl.cnf');
+      fs.writeFileSync(cnf,'[req]\ndistinguished_name=dn\nprompt=no\nx509_extensions=v3\n[dn]\nCN=Solera TPV\n[v3]\nsubjectAltName=@alt\nbasicConstraints=CA:FALSE\n[alt]\nDNS.1=localhost\n'+all.map((a,i)=>'IP.'+(i+1)+'='+a).join('\n')+'\n');
+      cp.execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',kf,'-out',cf,'-days','825','-config',cnf,'-extensions','v3'],{stdio:'ignore'});
+      fs.writeFileSync(mf,all.join(','));
+    }
+    return {key:fs.readFileSync(kf),cert:fs.readFileSync(cf)};
+  }catch(e){return null}
+}
 const send=(res,code,body,type='application/json')=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'x-pin,content-type'});res.end(body)};
 const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://x'),p=u.pathname;
@@ -289,12 +307,19 @@ server.on('upgrade',(req,socket)=>{
 setInterval(()=>{const now=Date.now();clients.forEach(c=>{if(now-c.alive>60000){c.socket.destroy();return}try{c.socket.write(frame(9,'k'))}catch{}})},20000);
 
 if(IS_CHILD)process.on('disconnect',()=>process.exit(0));
-server.on('error',e=>{if(e.code==='EADDRINUSE'){console.log('\n  El puerto '+PORT+' ya está en uso: casi seguro que el servidor sigue abierto en otra ventana de Terminal.\n  Ciérralo con Ctrl+C en esa ventana, o para todos con:  pkill -f "node hub.js"\n  (y vuelve a arrancar este).\n');process.exit(1)}throw e});
-server.listen(PORT,'0.0.0.0',()=>{
+const TLS=ensureCert();let tlsServer=null;
+if(TLS){tlsServer=https.createServer(TLS);tlsServer.on('request',(q,r)=>server.emit('request',q,r));tlsServer.on('upgrade',(q,so,h)=>server.emit('upgrade',q,so,h));tlsServer.on('tlsClientError',()=>{})}
+const front=net.createServer(sock=>{
+  sock.on('error',()=>{});
+  sock.once('data',b=>{sock.pause();sock.unshift(b);(b[0]===0x16&&tlsServer?tlsServer:server).emit('connection',sock);process.nextTick(()=>sock.resume())});
+});
+front.on('error',e=>{if(e.code==='EADDRINUSE'){console.log('\n  El puerto '+PORT+' ya está en uso: casi seguro que el servidor sigue abierto en otra ventana de Terminal.\n  Ciérralo con Ctrl+C en esa ventana, o para todos con:  pkill -f "node hub.js"\n  (y vuelve a arrancar este).\n');process.exit(1)}throw e});
+front.listen(PORT,'0.0.0.0',()=>{
   console.log('\n  SOLERA TPV · servidor local\n');
   console.log('  Evento:',cfg().event||'(sin nombre)','· datos en hub/'+path.basename(DATA));
   console.log('  Código del evento:',CODE());
   console.log('  Móviles (camareros) →',ips().map(i=>`http://${i}:${PORT}`).join('   ')||'(sin red Wi-Fi todavía)');
+  if(TLS)console.log('  Móviles CON CÁMARA  →',ips().map(i=>`https://${i}:${PORT}`).join('   '),'  (la primera vez el móvil avisa de que no es seguro: acepta)');else console.log('  (Sin https: no se encontró openssl, la cámara en directo no funcionará en los móviles)');
   console.log('  Esta tablet (cocina) → http://localhost:'+PORT);
   console.log('  Panel de administrador → http://localhost:'+PORT+'/admin   (PIN: '+PIN()+')\n');
   PEERS().forEach(a=>{console.log('  Enlazando con el servidor',a);link(a)});

@@ -442,10 +442,11 @@ function drawTheme(){
 
 /* ABRIR LAS PANTALLAS DESDE EL PANEL */
 function screens(){
-  const lk=r=>`${location.origin}/?c=${encodeURIComponent(D.code)}&r=${r}&n=${r==='camarero'?'Admin':'Administrador'}&go=1`;
-  const row=(r,t,d)=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line2)"><div style="flex:1;min-width:180px"><b>${t}</b><div class="hint" style="margin:0">${d}</div></div><button class="btn" data-sa="${esc(lk(r))}">Abrir</button><button class="btn" data-sc="${esc(lk(r))}">Copiar enlace</button></div>`;
+  const lan=(D.self&&D.self[0])?'https://'+D.self[0]:location.origin,lk=(r,o)=>`${o||location.origin}/?c=${encodeURIComponent(D.code)}&r=${r}&n=${r==='camarero'?'Admin':'Administrador'}&go=1`;
+  const row=(r,t,d)=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line2)"><div style="flex:1;min-width:180px"><b>${t}</b><div class="hint" style="margin:0">${d}</div></div><button class="btn" data-sa="${esc(lk(r))}">Abrir</button><button class="btn" data-sc="${esc(lk(r,lan))}">Copiar enlace (con cámara)</button></div>`;
   return `<div class="card pad" style="margin:12px 0"><div style="font-weight:600;margin-bottom:2px">Abrir pantallas</div>
   <p class="hint" style="margin:0 0 6px">Entra sin escribir nada. Ojo: en un mismo navegador solo puede haber una pantalla abierta a la vez (la última que abras sustituye a la anterior). Para tener varias, ábrelas en otro navegador, en una ventana privada o en otro dispositivo (copia el enlace).</p>
+  <p class="hint" style="margin:0 0 6px"><b style="color:var(--tx)">Cámara en directo en los móviles:</b> que abran la app con <b style="color:var(--tx)">${esc(D.self&&D.self[0]?'https://'+D.self[0]:'https://…')}</b> (con https). La primera vez el móvil avisa de que la conexión no es privada: en iPhone «Mostrar detalles» → «visitar este sitio web»; en Android «Avanzado» → «Continuar». Solo hay que aceptarlo una vez por móvil.</p>
   ${row('cocina','Cocina','Pantalla de comandas y avisos de cocina')}${row('caja','Caja','Cobros, tickets y resumen de caja')}${row('camarero','Barra','Tomar pedidos como camarero («Admin»)')}</div>`;
 }
 function draw(){

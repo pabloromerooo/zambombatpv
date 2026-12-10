@@ -139,3 +139,9 @@ Cada zambomba tiene su **código de clientes** (por defecto sale del nombre, p. 
 
 ## Abrir cocina, caja y barra desde el panel
 En el panel, bloque **Abrir pantallas**: botones para abrir Cocina, Caja o Barra sin escribir nombre ni código, y para copiar el enlace (por ejemplo para la tablet de cocina). En un mismo navegador solo puede haber una pantalla a la vez; para tener varias, usa otro navegador, ventana privada u otro dispositivo.
+
+## Cámara en directo en los móviles (https)
+Los navegadores solo dejan usar la cámara en directo en páginas **https** (o localhost). El servidor atiende http y https **por el mismo puerto** con un certificado propio que se crea solo (usa `openssl`, que ya viene en el Mac; se guarda en `hub/cert/`). Al arrancar salen dos líneas: la de siempre (`http://…`) y **Móviles CON CÁMARA** (`https://…`). Los camareros deben abrir la de https; la primera vez el móvil avisa de que no es una conexión privada (iPhone: «Mostrar detalles» → «visitar este sitio web»; Android: «Avanzado» → «Continuar»). Si se abre por http y la cámara falla, el escáner ofrece el botón «Abrir con cámara en directo (https)» (entra solo con el mismo nombre) o «Hacer foto al QR».
+
+## Editar el pedido de un cliente
+Al escanear su QR se abre «Pedido del cliente» con − y + para cambiar cantidades (o «Cerrar» para añadir más productos desde la carta) y «Cobrar». El pedido conserva el identificador del QR aunque lo edites, así que ese QR no se puede cobrar dos veces.
