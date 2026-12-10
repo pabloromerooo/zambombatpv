@@ -959,14 +959,14 @@ async function startBar(){
   <header class="top">
     <div class="row1"><button class="ico" id="btnMenu" aria-label="Menú">${ICON.menu}</button>
       <div id="waiters" style="flex:1;min-width:0;display:flex"></div>
-      <button class="pill off" id="pill"></button><button class="ico hbtn" id="btnHist" aria-label="Mis pedidos">${ICON.receipt}<span class="hbadge" id="hbadge"></span></button></div>
+      <button class="ico" id="btnScan" aria-label="Escanear pedido de cliente" style="color:var(--gold,#c9a36a);border-color:var(--gold,#c9a36a)">${ICON.qr}</button><button class="pill off" id="pill"></button><button class="ico hbtn" id="btnHist" aria-label="Mis pedidos">${ICON.receipt}<span class="hbadge" id="hbadge"></span></button></div>
   </header>
   <div class="totbox"><div class="hintline" id="sumtxt"></div><div class="big" id="bigtot"></div></div>
   <main class="grid" id="grid"></main>
   <div class="dock"><button class="dkb" id="del" aria-label="Quitar último">⌫</button><button class="dkb" id="clr">AC</button>
     <button class="send" id="send"></button></div>`;
   renderWaiters();renderGrid();updateCart();updatePill();updHist();
-  $('#btnMenu').onclick=barMenu;$('#pill').onclick=barPairing;
+  $('#btnMenu').onclick=barMenu;$('#btnScan').onclick=scanCustomer;$('#pill').onclick=barPairing;
   $('#clr').onclick=()=>{cart={};updateCart();buzz(20)};$('#sumtxt').onclick=openCart;$('#bigtot').onclick=openCart;
   $('#del').onclick=()=>{const ks=Object.keys(cart);if(!ks.length)return;const k=ks[ks.length-1];cart[k]--;if(cart[k]<=0)delete cart[k];updateCart(kName(k));buzz(12)};
   $('#btnHist').onclick=()=>barHistory();
