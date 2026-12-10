@@ -439,6 +439,15 @@ function drawTheme(){
   $('#thsv',TB).onclick=async()=>{try{const r=await api('/api/admin/theme',{theme:TH});D.theme=r.theme;alert('Aspecto guardado.'+(D.cloudOn?' Los clientes lo verán en unos segundos.':' Si los clientes usan datos móviles, publica la carta (botón de más arriba) para que lo vean.'))}catch(e){alert(e.message)}};
   $('#thrs',TB).onclick=async()=>{if(!confirm('¿Volver al aspecto original?'))return;try{await api('/api/admin/theme',{reset:true});D.theme=null;TH=null;drawTheme()}catch(e){alert(e.message)}};
 }
+
+/* ABRIR LAS PANTALLAS DESDE EL PANEL */
+function screens(){
+  const lk=r=>`${location.origin}/?c=${encodeURIComponent(D.code)}&r=${r}&n=${r==='camarero'?'Admin':'Administrador'}&go=1`;
+  const row=(r,t,d)=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line2)"><div style="flex:1;min-width:180px"><b>${t}</b><div class="hint" style="margin:0">${d}</div></div><button class="btn" data-sa="${esc(lk(r))}">Abrir</button><button class="btn" data-sc="${esc(lk(r))}">Copiar enlace</button></div>`;
+  return `<div class="card pad" style="margin:12px 0"><div style="font-weight:600;margin-bottom:2px">Abrir pantallas</div>
+  <p class="hint" style="margin:0 0 6px">Entra sin escribir nada. Ojo: en un mismo navegador solo puede haber una pantalla abierta a la vez (la última que abras sustituye a la anterior). Para tener varias, ábrelas en otro navegador, en una ventana privada o en otro dispositivo (copia el enlace).</p>
+  ${row('cocina','Cocina','Pantalla de comandas y avisos de cocina')}${row('caja','Caja','Cobros, tickets y resumen de caja')}${row('camarero','Barra','Tomar pedidos como camarero («Admin»)')}</div>`;
+}
 function draw(){
   if(!D)return;const S=stats(),n=S.L.length;
   const top=Object.entries(S.items).sort((a,b)=>b[1].q-a[1].q).slice(0,10),mx=top[0]?top[0][1].q:1;
@@ -451,6 +460,7 @@ function draw(){
   <p class="hint" style="margin:0">Código del evento: <b style="color:var(--tx)">${esc(D.code)}</b>${D.self.length?' · este servidor: '+D.self.map(esc).join(', '):''}${D.peers.length?' · enlazado con '+D.peers.map(esc).join(', '):''}</p>
   ${zamb()}
   ${qrBlock()}
+  ${screens()}
   ${soldPanel()}
   <div id="themeHold"></div>
   ${repBody(S,1)}
@@ -459,7 +469,7 @@ function draw(){
   <div class="add"><input id="newbz" placeholder="Añadir camarero con Bizum (nombre tal como lo escribe al entrar)"><button class="btn" id="addbz">Añadir</button></div>
   <p class="hint">Los cambios llegan al móvil del camarero en menos de un minuto. Si usas dos servidores, haz el cambio en los dos.</p>
   <h2>NUEVA NOCHE</h2><button class="btn red" id="reset">Borrar los datos de este servidor</button><img src="/volden-logo.png" alt="Vølden Spark Studio" style="display:block;height:26px;margin:36px auto 0;opacity:.85">`;
-  $('#menuHold').replaceWith(MB);if(!TB.firstChild)drawTheme();$('#themeHold').replaceWith(TB);document.querySelectorAll('[data-so]').forEach(b=>b.onclick=async()=>{const n=b.dataset.so,on=((D.events&&D.events.now)||[]).includes(n);try{await api('/api/admin/sold',{n,sold:!on});refresh()}catch(e){alert(e.message)}});if($('#soAll'))$('#soAll').onclick=async()=>{try{await api('/api/admin/sold',{list:[]});refresh()}catch(e){alert(e.message)}};if(!ME)loadMenu();
+  $('#menuHold').replaceWith(MB);if(!TB.firstChild)drawTheme();$('#themeHold').replaceWith(TB);document.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>window.open(b.dataset.sa,'_blank'));document.querySelectorAll('[data-sc]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.sc);b.textContent='Copiado ✔'}catch{prompt('Copia este enlace',b.dataset.sc)}});document.querySelectorAll('[data-so]').forEach(b=>b.onclick=async()=>{const n=b.dataset.so,on=((D.events&&D.events.now)||[]).includes(n);try{await api('/api/admin/sold',{n,sold:!on});refresh()}catch(e){alert(e.message)}});if($('#soAll'))$('#soAll').onclick=async()=>{try{await api('/api/admin/sold',{list:[]});refresh()}catch(e){alert(e.message)}};if(!ME)loadMenu();
   window.scrollTo(0,y);
   $('#csv').onclick=csv;$('#share').onclick=share;
   if($('#qrc'))qrCanvas($('#qrc'),qrUrl(),600);

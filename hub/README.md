@@ -136,3 +136,6 @@ Cada zambomba tiene su **código de clientes** (por defecto sale del nombre, p. 
 ## Agotados y aspecto de la carta desde el panel
 - **Agotados ahora**: en el panel, toca un producto para marcarlo agotado (o disponible). Llega al momento a camareros, cocina y carta de clientes, y queda en el historial de agotados.
 - **Aspecto de la carta para clientes**: estilos listos o colores propios, título, mensaje, lista/tarjetas y tamaño del texto, con vista previa. Con datos móviles, publica la carta una vez (correo y contraseña de admin): después aspecto, carta y agotados se actualizan solos mientras el servidor siga encendido.
+
+## Abrir cocina, caja y barra desde el panel
+En el panel, bloque **Abrir pantallas**: botones para abrir Cocina, Caja o Barra sin escribir nombre ni código, y para copiar el enlace (por ejemplo para la tablet de cocina). En un mismo navegador solo puede haber una pantalla a la vez; para tener varias, usa otro navegador, ventana privada u otro dispositivo.

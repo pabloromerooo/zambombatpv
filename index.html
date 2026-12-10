@@ -840,6 +840,9 @@ function showHubLogin(){
     </form></div>`;
   let role='camarero';const f=$('#lf'),err=$('#lerr'),go=$('#lgo');
   $$('[data-rl]').forEach(b=>b.onclick=()=>{role=b.dataset.rl;$$('[data-rl]').forEach(x=>x.classList.toggle('sel',x===b))});
+  const qp=new URLSearchParams(location.search),qr=qp.get('r'),qn=qp.get('n');
+  if(['camarero','cocina','caja'].includes(qr)){role=qr;$$('[data-rl]').forEach(x=>x.classList.toggle('sel',x.dataset.rl===qr))}
+  if(qn)f.name.value=qn.slice(0,40);
   f.onsubmit=async e=>{
     e.preventDefault();err.textContent='';const name=f.name.value.trim(),code=f.code.value.trim();
     if(name.length<2||!code){err.textContent='Escribe tu nombre y el código';return}
@@ -855,6 +858,7 @@ function showHubLogin(){
       saveSess(s);history.replaceState(null,'',location.pathname);location.hash='';location.reload();
     }catch{err.textContent='No se encuentra el servidor';go.disabled=false;go.textContent='Entrar'}
   };
+  if(qc&&qn&&qp.get('go')==='1')setTimeout(()=>f.onsubmit({preventDefault(){}}),0);
 }
 /* enlace para camareros de prueba (?camarero): solo nombre, sin cuenta; solo puede usar la barra */
 function showTestLogin(){
@@ -1921,6 +1925,7 @@ async function startCaja(){
 }
 (async()=>{
   let S=getSess();
+  if(window.HUB&&(()=>{const q=new URLSearchParams(location.search);return q.get('go')==='1'&&q.get('c')&&q.get('r')})()){S=null;store.set('zmb.role','')}   // enlace del panel: entra con el rol elegido
   if(S&&Date.now()-(S.ver||0)>OFFLINE_MAX)S=null;           // sesión demasiado antigua: pedir internet
   if(!S){showLogin();return}
   const allowed=MODES[S.role]||[];
